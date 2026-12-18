@@ -192,15 +192,6 @@
                 </div>
             </div>
 
-            <div id="empty-banner" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-6 text-center">
-                <h2 class="text-lg font-bold text-indigo-900">Welcome to CAP Center Bundle Tracker</h2>
-                <p class="text-sm text-indigo-700 mt-1 mb-4">Upload your Excel/CSV file or load demo data to get started.</p>
-                <div class="flex flex-wrap justify-center gap-3">
-                    <button onclick="loadDemoData()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm">Load Demo Data</button>
-                    <button onclick="switchTab('import')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-indigo-700 border border-indigo-200 text-sm font-semibold transition">Upload Excel / CSV</button>
-                </div>
-            </div>
-
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                     <input type="text" id="table-search" oninput="renderMasterTable()" placeholder="Search Emp Code, Name, Subject, Bundle #..." class="flex-1 max-w-md px-4 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm">
@@ -1048,9 +1039,6 @@
             document.getElementById('kpi-issued').textContent = issued;
             document.getElementById('kpi-returned').textContent = returned;
             document.getElementById('kpi-pending').textContent = pending;
-
-            const emptyBanner = document.getElementById('empty-banner');
-            if (emptyBanner) emptyBanner.classList.toggle('hidden', total > 0);
         }
 
         function populateFilterDropdowns() {
@@ -1339,10 +1327,20 @@
                 if (!(r.status === 'Issued' || r.status === 'Pending' || r.remark !== 'Completed')) return;
                 if (branchFilter !== 'ALL' && r.branch !== branchFilter) return;
                 if (classFilter !== 'ALL' && r.className !== classFilter) return;
-                if (!map.has(r.empCode)) map.set(r.empCode, { empCode: r.empCode, evaluatorName: r.evaluatorName, subject: r.subject, branch: r.branch, className: r.className, bundles: [] });
-                map.get(r.empCode).bundles.push(r.bundleNo);
+                if (!map.has(r.empCode)) map.set(r.empCode, { empCode: r.empCode, evaluatorName: r.evaluatorName, subjectMap: new Map(), branch: r.branch, className: r.className, bundles: [] });
+                const s = map.get(r.empCode);
+                s.bundles.push(r.bundleNo);
+                if (!s.subjectMap.has(r.subject)) s.subjectMap.set(r.subject, []);
+                s.subjectMap.get(r.subject).push(r.bundleNo);
             });
-            return [...map.values()].filter(s => !search || `${s.empCode} ${s.evaluatorName} ${s.subject} ${s.branch} ${s.className} ${s.bundles.join(' ')}`.toLowerCase().includes(search));
+            return [...map.values()].map(s => {
+                const subjectList = [...s.subjectMap.entries()].map(([subject, bundles]) => ({ subject, bundles }));
+                return {
+                    ...s,
+                    subjectList,
+                    subject: subjectList.map(x => x.subject).join(', ')
+                };
+            }).filter(s => !search || `${s.empCode} ${s.evaluatorName} ${s.subject} ${s.branch} ${s.className} ${s.bundles.join(' ')}`.toLowerCase().includes(search));
         }
 
         function getNotReportedStaffList() {
@@ -1351,12 +1349,21 @@
             const classFilter = document.getElementById('report-not-reported-class')?.value || 'ALL';
             const map = new Map();
             records.forEach(r => {
-                if (!map.has(r.empCode)) map.set(r.empCode, { empCode: r.empCode, evaluatorName: r.evaluatorName, subject: r.subject, branch: r.branch, className: r.className, bundles: [], hasReported: false });
+                if (!map.has(r.empCode)) map.set(r.empCode, { empCode: r.empCode, evaluatorName: r.evaluatorName, subjectMap: new Map(), branch: r.branch, className: r.className, bundles: [], hasReported: false });
                 const s = map.get(r.empCode);
                 s.bundles.push(r.bundleNo);
+                if (!s.subjectMap.has(r.subject)) s.subjectMap.set(r.subject, []);
+                s.subjectMap.get(r.subject).push(r.bundleNo);
                 if (r.issueTime || r.returnTime || r.status !== 'Pending') s.hasReported = true;
             });
-            return [...map.values()].filter(s => {
+            return [...map.values()].map(s => {
+                const subjectList = [...s.subjectMap.entries()].map(([subject, bundles]) => ({ subject, bundles }));
+                return {
+                    ...s,
+                    subjectList,
+                    subject: subjectList.map(x => x.subject).join(', ')
+                };
+            }).filter(s => {
                 if (s.hasReported) return false;
                 if (branchFilter !== 'ALL' && s.branch !== branchFilter) return false;
                 if (classFilter !== 'ALL' && s.className !== classFilter) return false;
@@ -1384,7 +1391,17 @@
                 document.getElementById('report-pending-staff-count').textContent = pendingList.length;
                 document.getElementById('report-pending-bundle-count').textContent = pendingList.reduce((sum, s) => sum + s.bundles.length, 0);
                 pendingBody.innerHTML = pendingList.length
-                    ? pendingList.map(s => `<tr class="hover:bg-slate-50"><td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(s.empCode)}</td><td class="py-3 px-4 font-semibold">${escapeHtml(s.evaluatorName)}</td><td class="py-3 px-4">${escapeHtml(s.subject)}</td><td class="py-3 px-4">${escapeHtml(s.branch)} / ${escapeHtml(s.className)}</td><td class="py-3 px-4 text-center font-bold text-amber-600">${s.bundles.length}</td><td class="py-3 px-4"><div class="flex flex-wrap gap-1">${s.bundles.map(b => `<span class="font-mono text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(b)}</span>`).join('')}</div></td></tr>`).join('')
+                    ? pendingList.map(s => {
+                        const subjHtml = s.subjectList.map(x => `
+                            <div class="mb-1 last:mb-0">
+                                <span class="font-semibold text-slate-800">${escapeHtml(x.subject)}:</span>
+                                <span class="inline-flex flex-wrap gap-1 ml-1">
+                                    ${x.bundles.map(b => `<span class="font-mono text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(b)}</span>`).join('')}
+                                </span>
+                            </div>
+                        `).join('');
+                        return `<tr class="hover:bg-slate-50"><td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(s.empCode)}</td><td class="py-3 px-4 font-semibold">${escapeHtml(s.evaluatorName)}</td><td class="py-3 px-4">${escapeHtml(s.subject)}</td><td class="py-3 px-4">${escapeHtml(s.branch)} / ${escapeHtml(s.className)}</td><td class="py-3 px-4 text-center font-bold text-amber-600">${s.bundles.length}</td><td class="py-3 px-4">${subjHtml}</td></tr>`;
+                    }).join('')
                     : `<tr><td colspan="6" class="py-8 text-center text-slate-400">All staff have completed their bundles!</td></tr>`;
             }
 
@@ -1394,7 +1411,17 @@
                 document.getElementById('report-not-reported-staff-count').textContent = notRepList.length;
                 document.getElementById('report-not-reported-bundle-count').textContent = notRepList.reduce((sum, s) => sum + s.bundles.length, 0);
                 notRepBody.innerHTML = notRepList.length
-                    ? notRepList.map(s => `<tr class="hover:bg-slate-50"><td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(s.empCode)}</td><td class="py-3 px-4 font-semibold">${escapeHtml(s.evaluatorName)}</td><td class="py-3 px-4">${escapeHtml(s.branch)}</td><td class="py-3 px-4">${escapeHtml(s.className)}</td><td class="py-3 px-4">${escapeHtml(s.subject)}</td><td class="py-3 px-4 text-center font-bold text-rose-600">${s.bundles.length}</td><td class="py-3 px-4"><div class="flex flex-wrap gap-1">${s.bundles.map(b => `<span class="font-mono text-xs px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">${escapeHtml(b)}</span>`).join('')}</div></td></tr>`).join('')
+                    ? notRepList.map(s => {
+                        const subjHtml = s.subjectList.map(x => `
+                            <div class="mb-1 last:mb-0">
+                                <span class="font-semibold text-slate-800">${escapeHtml(x.subject)}:</span>
+                                <span class="inline-flex flex-wrap gap-1 ml-1">
+                                    ${x.bundles.map(b => `<span class="font-mono text-xs px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">${escapeHtml(b)}</span>`).join('')}
+                                </span>
+                            </div>
+                        `).join('');
+                        return `<tr class="hover:bg-slate-50"><td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(s.empCode)}</td><td class="py-3 px-4 font-semibold">${escapeHtml(s.evaluatorName)}</td><td class="py-3 px-4">${escapeHtml(s.branch)}</td><td class="py-3 px-4">${escapeHtml(s.className)}</td><td class="py-3 px-4">${escapeHtml(s.subject)}</td><td class="py-3 px-4 text-center font-bold text-rose-600">${s.bundles.length}</td><td class="py-3 px-4">${subjHtml}</td></tr>`;
+                    }).join('')
                     : `<tr><td colspan="7" class="py-8 text-center text-slate-400">All staff have reported!</td></tr>`;
             }
         }
@@ -1714,24 +1741,45 @@
         function exportPendingStaffExcel() {
             const list = getPendingStaffList();
             if (!list.length) return showToast('Nothing to Export', 'No pending staff found.', 'warning');
-            const ws = XLSX.utils.json_to_sheet(list.map(s => ({ 'Employee Code': s.empCode, 'Evaluator Name': s.evaluatorName, 'Pending Count': s.bundles.length, 'Pending Bundles': s.bundles.join(', ') })));
+            const rows = [];
+            list.forEach(s => {
+                s.subjectList.forEach(x => {
+                    rows.push({
+                        'Employee Code': s.empCode,
+                        'Evaluator Name': s.evaluatorName,
+                        'Branch': s.branch,
+                        'Class': s.className,
+                        'Subject': x.subject,
+                        'Pending Count': x.bundles.length,
+                        'Pending Bundles': x.bundles.join(', ')
+                    });
+                });
+            });
+            const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Pending Staff');
             XLSX.writeFile(wb, `Pending_Staff_${getLocalDateStr(new Date())}.xlsx`);
+            showToast('Report Exported', `Saved Pending_Staff_${getLocalDateStr(new Date())}.xlsx`, 'success');
         }
 
         function exportNotReportedStaffExcel() {
             const list = getNotReportedStaffList();
             if (!list.length) return showToast('Nothing to Export', 'All assigned staff have reported!', 'info');
-            const ws = XLSX.utils.json_to_sheet(list.map(s => ({
-                'Employee Code': s.empCode,
-                'Evaluator Name': s.evaluatorName,
-                'Branch': s.branch,
-                'Class': s.className,
-                'Subject': s.subject,
-                'Assigned Bundles': s.bundles.length,
-                'Bundle Numbers': s.bundles.join(', ')
-            })));
+            const rows = [];
+            list.forEach(s => {
+                s.subjectList.forEach(x => {
+                    rows.push({
+                        'Employee Code': s.empCode,
+                        'Evaluator Name': s.evaluatorName,
+                        'Branch': s.branch,
+                        'Class': s.className,
+                        'Subject': x.subject,
+                        'Assigned Bundles': x.bundles.length,
+                        'Bundle Numbers': x.bundles.join(', ')
+                    });
+                });
+            });
+            const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Not Reported Staff');
             XLSX.writeFile(wb, `Not_Reported_Staff_${getLocalDateStr(new Date())}.xlsx`);
@@ -1783,16 +1831,15 @@
                         return '';
                     };
                     let autoEmp = records.length + 1;
-                    let autoBdl = records.length + 101;
                     let addedCount = 0;
                     rows.forEach((row, idx) => {
                         const name = getVal(row, ['Evaluator Name', 'Name of the examiner', 'Examiner Name', 'Name', 'Evaluator', 'Staff Name']);
                         if (!name) return;
                         const empCode = getVal(row, ['Employee Code', 'Emp Code', 'Examiner Code', 'Code']) || `EMP${String(autoEmp++).padStart(3, '0')}`;
                         const rawB = getVal(row, ['Assigned Bundle Numbers', 'Bundle Numbers', 'Bundle Number', 'Bundle No', 'Bundle #', 'Bundles']);
-                        const list = rawB
-                            ? rawB.split(/[,;|]+/).map(s => s.trim()).filter(Boolean)
-                            : [`BDL-${autoBdl++}`];
+                        if (!rawB) return;
+                        // Keep exact bundle numbers as written in Excel (e.g., "1", "2", "3, 4", "BDL-101")
+                        const list = rawB.split(/[,;|]+/).map(s => s.trim()).filter(Boolean);
                         const remark = normalizeRemarkLocal(getVal(row, ['Remark', 'Remarks', 'Remark if any', 'Status']), 'Pending');
                         const subject = getVal(row, ['Subject Name', 'Subject']) || 'General';
                         const branch = getVal(row, ['Branch', 'Department', 'Dept']) || 'Engineering';
