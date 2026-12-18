@@ -11,12 +11,33 @@
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.45; transform: scale(0.92); }
         }
-        .pulse-dot { animation: pulse-dot 2s infinite; }
+        .pulse-dot {
+            animation: pulse-dot 2s infinite;
+        }
         .tab-panel { display: none; }
         .tab-panel.active { display: block; }
         @media print {
-            header, footer, #toast-container, .no-print { display: none !important; }
-            body { background: #ffffff !important; }
+            header, footer, #toast-container, #confirm-modal, #remarks-modal, #sig-modal, .no-print {
+                display: none !important;
+            }
+            body {
+                background: #ffffff !important;
+            }
+            main {
+                max-width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            body.print-daily #pending-staff-report-card {
+                display: none !important;
+            }
+            body.print-pending #daily-completed-report-card {
+                display: none !important;
+            }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
         }
     </style>
 </head>
@@ -36,7 +57,7 @@
                 <div class="flex flex-wrap items-center gap-2.5">
                     <span id="live-clock" class="font-mono text-xs bg-slate-800 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700">--:--:--</span>
                     <button onclick="openTab('import')" id="sync-badge" class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-amber-300 hover:bg-slate-700 transition">
-                        <span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
+                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
                         <span id="sync-badge-text">Connecting...</span>
                     </button>
                 </div>
@@ -44,11 +65,26 @@
 
             <!-- NAVIGATION TABS -->
             <nav class="flex gap-1 overflow-x-auto pb-px">
-                <button data-tab="scan" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-400 text-white transition">Scan / Entry Desk</button>
-                <button data-tab="master" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Master Records</button>
-                <button data-tab="evaluators" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Evaluator Summary</button>
-                <button data-tab="reports" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Reports</button>
-                <button data-tab="import" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Import / Export</button>
+                <button data-tab="scan" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-400 text-white transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                    Scan / Entry Desk
+                </button>
+                <button data-tab="master" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Master Records
+                </button>
+                <button data-tab="evaluators" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    Evaluator Summary
+                </button>
+                <button data-tab="reports" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                    Reports
+                </button>
+                <button data-tab="import" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    Import / Export
+                </button>
             </nav>
         </div>
     </header>
@@ -59,19 +95,19 @@
         <!-- KPI CARDS -->
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <p class="text-xs font-semibold text-slate-500 uppercase">Total Bundles</p>
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Bundles</p>
                 <p id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <p class="text-xs font-semibold text-amber-600 uppercase">Currently Issued (OUT)</p>
+                <p class="text-xs font-semibold text-amber-600 uppercase tracking-wider">Currently Issued (OUT)</p>
                 <p id="kpi-issued" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <p class="text-xs font-semibold text-emerald-600 uppercase">Completed</p>
+                <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Completed</p>
                 <p id="kpi-completed" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-                <p class="text-xs font-semibold text-indigo-600 uppercase">Pending / Remaining</p>
+                <p class="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Pending / Remaining</p>
                 <p id="kpi-pending" class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">0</p>
             </div>
         </section>
@@ -83,23 +119,32 @@
                     <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
                             <h2 class="text-base font-bold text-slate-900">Quick Scan / Search Desk</h2>
-                            <span id="backdate-indicator" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Backdate Mode ON</span>
+                            <span id="backdate-indicator" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Backdate Mode ON</span>
                         </div>
-                        <form id="scan-form" onsubmit="handleScanSubmit(event)" class="space-y-3">
-                            <div class="flex flex-col sm:flex-row gap-2.5">
-                                <input type="text" id="scan-input" autocomplete="off" placeholder="Enter Emp Code (e.g. 569), Name, or Bundle #..." class="flex-1 px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 outline-none text-sm font-semibold">
-                                <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-sm">Find / Scan</button>
+                        <form id="scan-form" onsubmit="handleScanSubmit(event)" class="space-y-4">
+                            <div class="flex flex-col sm:flex-row gap-3">
+                                <div class="relative flex-1">
+                                    <svg class="w-5 h-5 text-indigo-500 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path></svg>
+                                    <input type="text" id="scan-input" autocomplete="off" placeholder="Scan Bundle Barcode / QR or type EMP001 / BDL-101..." class="w-full pl-11 pr-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm font-semibold text-slate-900 placeholder:font-normal">
+                                </div>
+                                <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-sm shrink-0">
+                                    Find / Scan
+                                </button>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Return Remark</label>
-                                    <select id="scan-remark-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                                    <label for="scan-remark-select" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Remark (Pending / Completed)</label>
+                                    <select id="scan-remark-select" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:border-indigo-500">
                                         <option value="Completed">Completed</option>
                                         <option value="Pending">Pending</option>
                                     </select>
                                 </div>
+                                <div>
+                                    <label for="scan-note-input" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Optional Note</label>
+                                    <input type="text" id="scan-note-input" placeholder="e.g. Checked OK" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-indigo-500">
+                                </div>
                                 <div id="backdate-wrapper" class="hidden">
-                                    <label class="block text-xs font-semibold text-amber-700 uppercase mb-1">Backdate / Time</label>
+                                    <label for="scan-backdate-input" class="block text-xs font-semibold text-amber-700 uppercase tracking-wider mb-1.5">Backdate / Time</label>
                                     <input type="datetime-local" id="scan-backdate-input" class="w-full px-3 py-2 rounded-xl border border-amber-300 text-sm bg-amber-50 outline-none">
                                 </div>
                             </div>
@@ -110,8 +155,11 @@
 
                 <!-- Recent Activity -->
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm h-fit">
-                    <h3 class="text-sm font-bold text-slate-900 mb-3">Recent Activity</h3>
-                    <div id="activity-log" class="space-y-2.5 max-h-[460px] overflow-y-auto text-xs text-slate-500">
+                    <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center justify-between">
+                        <span>Recent Activity</span>
+                        <span class="text-[11px] font-medium text-slate-400">Live Log</span>
+                    </h3>
+                    <div id="activity-log" class="space-y-2.5 max-h-[480px] overflow-y-auto text-xs text-slate-500">
                         <p class="py-6 text-center text-slate-400">No activity yet.</p>
                     </div>
                 </div>
@@ -121,9 +169,17 @@
         <!-- TAB 2: MASTER RECORDS -->
         <section id="tab-master" class="tab-panel">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <h2 class="text-base font-bold text-slate-900">Master Bundle Records</h2>
-                    <input type="text" id="master-search" oninput="renderMasterTable()" placeholder="Search records..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-indigo-500">
+                    <div class="flex flex-wrap gap-2">
+                        <input type="text" id="master-search" oninput="renderMasterTable()" placeholder="Search code, name, bundle..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500">
+                        <select id="filter-branch" onchange="renderMasterTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                            <option value="ALL">All Branches</option>
+                        </select>
+                        <select id="filter-class" onchange="renderMasterTable()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                            <option value="ALL">All Classes</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse text-sm">
@@ -132,7 +188,7 @@
                                 <th class="py-3 px-4">Emp Code</th>
                                 <th class="py-3 px-4">Evaluator</th>
                                 <th class="py-3 px-4">Mobile</th>
-                                <th class="py-3 px-4">Subject / Class</th>
+                                <th class="py-3 px-4">Subject / Branch / Class</th>
                                 <th class="py-3 px-4">Bundle #</th>
                                 <th class="py-3 px-4">Status</th>
                                 <th class="py-3 px-4">Remark</th>
@@ -170,17 +226,26 @@
             </div>
         </section>
 
-        <!-- TAB 4: REPORTS -->
+        <!-- TAB 4: REPORTS (DAILY COMPLETED & PENDING STAFF) -->
         <section id="tab-reports" class="tab-panel space-y-6">
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <!-- Report 1: Daily Completed Bundle Details -->
+            <div id="daily-completed-report-card" class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div>
-                        <h2 class="text-base font-bold text-slate-900">Daily Completed Bundles Report</h2>
+                        <h2 class="text-base font-bold text-slate-900">Daily Completed Bundle Details</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Date: <strong id="report-daily-label">—</strong> &bull;
+                            Completed Bundles: <strong id="report-daily-count" class="text-emerald-700">0</strong> &bull;
+                            Evaluators: <strong id="report-daily-evaluators" class="text-indigo-700">0</strong>
+                        </p>
                     </div>
-                    <div class="flex flex-wrap gap-2 no-print">
+                    <div class="flex flex-wrap items-center gap-2 no-print">
                         <input type="date" id="report-daily-date" onchange="renderReports()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs">
-                        <button onclick="exportMasterExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Export Excel</button>
-                        <button onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Print / PDF</button>
+                        <button onclick="setDailyReportDate('today')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Today</button>
+                        <button onclick="setDailyReportDate('yesterday')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Yesterday</button>
+                        <button onclick="setDailyReportDate('all')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">All Dates</button>
+                        <button onclick="exportDailyCompletedExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel</button>
+                        <button onclick="printReport('daily')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Print / PDF</button>
                     </div>
                 </div>
                 <div class="overflow-x-auto">
@@ -190,11 +255,54 @@
                                 <th class="py-3 px-4">Emp Code</th>
                                 <th class="py-3 px-4">Evaluator</th>
                                 <th class="py-3 px-4">Subject</th>
+                                <th class="py-3 px-4">Branch / Class</th>
                                 <th class="py-3 px-4">Bundle #</th>
+                                <th class="py-3 px-4">Remark</th>
                                 <th class="py-3 px-4">Return Time</th>
+                                <th class="py-3 px-4">Duration</th>
+                                <th class="py-3 px-4">Notes</th>
                             </tr>
                         </thead>
                         <tbody id="report-daily-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Report 2: Pending Staff Details -->
+            <div id="pending-staff-report-card" class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-base font-bold text-slate-900">Pending Staff Details</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Pending Staff: <strong id="report-pending-staff-count" class="text-amber-700">0</strong> &bull;
+                            Pending Bundles: <strong id="report-pending-bundle-count" class="text-rose-700">0</strong>
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <input type="text" id="report-pending-search" oninput="renderReports()" placeholder="Search staff / bundle..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs">
+                        <select id="report-pending-branch" onchange="renderReports()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
+                            <option value="ALL">All Branches</option>
+                        </select>
+                        <select id="report-pending-class" onchange="renderReports()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white">
+                            <option value="ALL">All Classes</option>
+                        </select>
+                        <button onclick="exportPendingStaffExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Export Excel</button>
+                        <button onclick="printReport('pending')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Print / PDF</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                            <tr>
+                                <th class="py-3 px-4">Emp Code</th>
+                                <th class="py-3 px-4">Evaluator</th>
+                                <th class="py-3 px-4">Subject</th>
+                                <th class="py-3 px-4">Branch / Class</th>
+                                <th class="py-3 px-4 text-center">Pending Count</th>
+                                <th class="py-3 px-4">Pending Bundle Numbers</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-pending-body" class="divide-y divide-slate-100"></tbody>
                     </table>
                 </div>
             </div>
@@ -294,12 +402,11 @@
 
         let records = [];
         let activityLogs = [];
-        let settings = {
+        let appSettings = {
             backdateMode: false,
             signaturePad: false,
             whatsappSlip: false
         };
-        let adminUnlocked = false;
         let pendingSigAction = null;
 
         function escapeHtml(str) {
@@ -313,6 +420,40 @@
                 day: '2-digit', month: 'short', year: 'numeric',
                 hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
             });
+        }
+
+        function getLocalDateStr(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatDateTime(iso) {
+            if (!iso) return '—';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleString('en-IN', {
+                day: '2-digit', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit', hour12: true
+            });
+        }
+
+        function calcDuration(issueIso, returnIso) {
+            if (!issueIso || !returnIso) return '—';
+            const ms = new Date(returnIso) - new Date(issueIso);
+            if (isNaN(ms) || ms < 0) return '—';
+            const mins = Math.floor(ms / 60000);
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return h > 0 ? `${h}h ${m}m` : `${m}m`;
+        }
+
+        function getRemarkBadge(remark) {
+            if (remark === 'Completed') {
+                return `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Completed</span>`;
+            }
+            return `<span class="inline-flex px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">${escapeHtml(remark || 'Pending')}</span>`;
         }
 
         function showToast(title, message, type = 'info') {
@@ -354,7 +495,6 @@
         function unlockAdmin() {
             const val = document.getElementById('admin-password-input')?.value || '';
             if (val === RESET_ADMIN_PASSWORD) {
-                adminUnlocked = true;
                 document.getElementById('admin-lock-card').classList.add('hidden');
                 document.getElementById('admin-panel').classList.remove('hidden');
                 showToast('Unlocked', 'Admin settings are now accessible.', 'success');
@@ -363,20 +503,27 @@
             }
         }
 
+        // FIREBASE CLOUD SYNC
         function getFirebaseEndpoint() {
             const base = (document.getElementById('firebase-url-input')?.value || DEFAULT_FIREBASE_URL).trim().replace(/\/+$/, '');
             const center = (document.getElementById('center-id-input')?.value || DEFAULT_CENTER_ID).trim().replace(/[^a-zA-Z0-9_-]/g, '_');
             return `${base}/${center}.json`;
         }
 
-        function setSyncBadge(status, text) {
-            const badge = document.getElementById('sync-badge-text');
-            if (badge) badge.textContent = text;
+        function setSyncBadge(ok, text) {
+            const badgeText = document.getElementById('sync-badge-text');
+            const dot = document.getElementById('sync-dot');
+            if (badgeText) badgeText.textContent = text;
+            if (dot) {
+                dot.className = ok
+                    ? 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot'
+                    : 'w-2 h-2 rounded-full bg-amber-400 pulse-dot';
+            }
         }
 
         function saveToStorage() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify({ records, activityLogs, settings }));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ records, activityLogs, settings: appSettings }));
             } catch (e) {}
         }
 
@@ -387,7 +534,7 @@
                 const data = JSON.parse(raw);
                 if (Array.isArray(data.records)) records = data.records;
                 if (Array.isArray(data.activityLogs)) activityLogs = data.activityLogs;
-                if (data.settings) settings = { ...settings, ...data.settings };
+                if (data.settings) appSettings = { ...appSettings, ...data.settings };
             } catch (e) {}
         }
 
@@ -397,15 +544,11 @@
                 const res = await fetch(getFirebaseEndpoint(), {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ records, activityLogs, settings, updatedAt: new Date().toISOString() })
+                    body: JSON.stringify({ records, activityLogs, settings: appSettings, updatedAt: new Date().toISOString() })
                 });
-                if (res.ok) {
-                    setSyncBadge('ok', 'Live Cloud Sync');
-                } else {
-                    setSyncBadge('err', 'Sync Error');
-                }
+                setSyncBadge(res.ok, res.ok ? 'Live Cloud Sync' : 'Sync Error');
             } catch (e) {
-                setSyncBadge('err', 'Offline / Local');
+                setSyncBadge(false, 'Offline / Local');
             }
         }
 
@@ -415,17 +558,26 @@
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 if (data && typeof data === 'object') {
-                    if (Array.isArray(data.records)) records = data.records;
+                    let loaded = null;
+                    if (Array.isArray(data.records)) loaded = data.records;
+                    else if (data.records && typeof data.records === 'object') loaded = Object.values(data.records);
+                    else if (Array.isArray(data)) loaded = data;
+                    if (loaded && loaded.length > 0) records = loaded.filter(Boolean);
+
                     if (Array.isArray(data.activityLogs)) activityLogs = data.activityLogs;
-                    if (data.settings) settings = { ...settings, ...data.settings };
+                    else if (data.activityLogs && typeof data.activityLogs === 'object') activityLogs = Object.values(data.activityLogs);
+
+                    if (data.settings && typeof data.settings === 'object') {
+                        appSettings = { ...appSettings, ...data.settings };
+                    }
                     saveToStorage();
                     applySettingsUI();
                     refreshAllViews();
                 }
-                setSyncBadge('ok', 'Live Cloud Sync');
-                if (showMsg) showToast('Synced', 'Latest data loaded from cloud.', 'success');
+                setSyncBadge(true, 'Live Cloud Sync');
+                if (showMsg) showToast('Synced', `Loaded ${records.length} records from pict_cap_2026.`, 'success');
             } catch (e) {
-                setSyncBadge('err', 'Sync Error');
+                setSyncBadge(false, 'Sync Error');
             }
         }
 
@@ -433,44 +585,38 @@
             const tb = document.getElementById('toggle-backdate');
             const ts = document.getElementById('toggle-signature');
             const tw = document.getElementById('toggle-whatsapp');
-            if (tb) tb.checked = !!settings.backdateMode;
-            if (ts) ts.checked = !!settings.signaturePad;
-            if (tw) tw.checked = !!settings.whatsappSlip;
-            document.getElementById('backdate-wrapper')?.classList.toggle('hidden', !settings.backdateMode);
-            document.getElementById('backdate-indicator')?.classList.toggle('hidden', !settings.backdateMode);
+            if (tb) tb.checked = !!appSettings.backdateMode;
+            if (ts) ts.checked = !!appSettings.signaturePad;
+            if (tw) tw.checked = !!appSettings.whatsappSlip;
+            document.getElementById('backdate-wrapper')?.classList.toggle('hidden', !appSettings.backdateMode);
+            document.getElementById('backdate-indicator')?.classList.toggle('hidden', !appSettings.backdateMode);
         }
 
         function updateSettingsFromUI() {
-            settings.backdateMode = !!document.getElementById('toggle-backdate')?.checked;
-            settings.signaturePad = !!document.getElementById('toggle-signature')?.checked;
-            settings.whatsappSlip = !!document.getElementById('toggle-whatsapp')?.checked;
+            appSettings.backdateMode = !!document.getElementById('toggle-backdate')?.checked;
+            appSettings.signaturePad = !!document.getElementById('toggle-signature')?.checked;
+            appSettings.whatsappSlip = !!document.getElementById('toggle-whatsapp')?.checked;
             applySettingsUI();
             pushToCloud();
             showToast('Settings Saved', 'Updated across all connected devices.', 'success');
         }
 
         function getActionTimestamp() {
-            if (settings.backdateMode) {
+            if (appSettings.backdateMode) {
                 const v = document.getElementById('scan-backdate-input')?.value;
                 if (v) return new Date(v).toISOString();
             }
             return new Date().toISOString();
         }
 
-        function formatDateTime(iso) {
-            if (!iso) return '—';
-            const d = new Date(iso);
-            return isNaN(d) ? '—' : d.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
-        }
-
         function openWhatsAppReceipt(rec, actionLabel, tsIso) {
-            const digits = String(rec.mobile || '').replace(/\D/g, '');
+            const digits = String(rec.mobile || rec.mobileNo || rec.phone || '').replace(/\D/g, '');
             const msg = [
                 'PICT CAP Center Receipt',
                 `Action: ${actionLabel}`,
                 `Examiner: ${rec.evaluatorName}(${rec.empCode})`,
                 `Subject: ${rec.subject}`,
-                `Class: ${rec.className}`,
+                `Class: ${rec.className || ''}`,
                 `Bundle Number: ${rec.bundleNo}`,
                 `Time: ${formatDateTime(tsIso)}`
             ].join('\n');
@@ -525,27 +671,23 @@
         }
 
         function triggerIssueBundle(idx) {
-            if (settings.signaturePad) {
-                openSigModal('Evaluator Sign - Issue (OUT)', sig => performIssueBundle(idx, sig));
-            } else {
-                performIssueBundle(idx, null);
-            }
+            if (appSettings.signaturePad) openSigModal('Evaluator Sign - Issue (OUT)', sig => performIssueBundle(idx, sig));
+            else performIssueBundle(idx, null);
         }
 
         function triggerReturnBundle(idx) {
-            if (settings.signaturePad) {
-                openSigModal('Evaluator Sign - Return (IN)', sig => performReturnBundle(idx, sig));
-            } else {
-                performReturnBundle(idx, null);
-            }
+            if (appSettings.signaturePad) openSigModal('Evaluator Sign - Return (IN)', sig => performReturnBundle(idx, sig));
+            else performReturnBundle(idx, null);
         }
 
         function performIssueBundle(idx, sigData) {
             const rec = records[idx];
             if (!rec) return;
             const ts = getActionTimestamp();
+            const note = (document.getElementById('scan-note-input')?.value || '').trim();
             rec.status = 'Issued';
             rec.issueTime = ts;
+            if (note) rec.remarks = note;
             if (sigData) rec.issueSignature = sigData;
             activityLogs.unshift({
                 id: Date.now(), action: 'Issue (OUT)', empCode: rec.empCode,
@@ -556,17 +698,19 @@
             pushToCloud();
             refreshAllViews();
             showToast('Bundle Issued', `${rec.bundleNo} issued to ${rec.evaluatorName}`, 'success');
-            if (settings.whatsappSlip) openWhatsAppReceipt(rec, 'Issue (OUT)', ts);
+            if (appSettings.whatsappSlip) openWhatsAppReceipt(rec, 'Issue (OUT)', ts);
         }
 
         function performReturnBundle(idx, sigData) {
             const rec = records[idx];
             if (!rec) return;
             const remark = document.getElementById('scan-remark-select')?.value || 'Completed';
+            const note = (document.getElementById('scan-note-input')?.value || '').trim();
             const ts = getActionTimestamp();
             rec.status = remark === 'Completed' ? 'Completed' : 'Pending';
             rec.remark = remark;
             rec.returnTime = ts;
+            if (note) rec.remarks = note;
             if (sigData) rec.returnSignature = sigData;
             const actionLabel = `Return(IN)-${remark}`;
             activityLogs.unshift({
@@ -578,7 +722,7 @@
             pushToCloud();
             refreshAllViews();
             showToast('Bundle Returned', `${rec.bundleNo} marked ${remark}`, 'success');
-            if (settings.whatsappSlip) openWhatsAppReceipt(rec, actionLabel, ts);
+            if (appSettings.whatsappSlip) openWhatsAppReceipt(rec, actionLabel, ts);
         }
 
         function handleScanSubmit(e) {
@@ -595,7 +739,7 @@
             const matches = records.map((r, i) => ({ r, i })).filter(({ r }) =>
                 `${r.empCode} ${r.evaluatorName} ${r.bundleNo} ${r.subject}`.toLowerCase().includes(q)
             );
-            if (matches.length === 0) {
+            if (!matches.length) {
                 box.innerHTML = `<div class="bg-white p-6 rounded-2xl border border-slate-200 text-center text-sm text-slate-500">No matching bundle or evaluator found.</div>`;
                 return;
             }
@@ -603,7 +747,7 @@
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <p class="font-bold text-slate-900">${escapeHtml(r.evaluatorName)} <span class="text-xs font-mono text-indigo-600">(${escapeHtml(r.empCode)})</span></p>
-                        <p class="text-xs text-slate-600">${escapeHtml(r.subject)} • ${escapeHtml(r.className)} • Bundle: <strong>${escapeHtml(r.bundleNo)}</strong></p>
+                        <p class="text-xs text-slate-600">${escapeHtml(r.subject)} • ${escapeHtml(r.branch || '')} / ${escapeHtml(r.className || '')} • Bundle: <strong>${escapeHtml(r.bundleNo)}</strong></p>
                         <p class="text-xs mt-1">Status: <span class="font-bold">${escapeHtml(r.status)}</span> ${r.remark ? `(${escapeHtml(r.remark)})` : ''}</p>
                     </div>
                     <div class="flex gap-2">
@@ -614,11 +758,41 @@
             `).join('');
         }
 
-        function refreshAllViews() {
+        function updateKPIs() {
             document.getElementById('kpi-total').textContent = records.length;
             document.getElementById('kpi-issued').textContent = records.filter(r => r.status === 'Issued').length;
             document.getElementById('kpi-completed').textContent = records.filter(r => r.remark === 'Completed').length;
             document.getElementById('kpi-pending').textContent = records.filter(r => r.remark !== 'Completed').length;
+        }
+
+        function populateFilterDropdowns() {
+            const branchSel = document.getElementById('filter-branch');
+            const classSel = document.getElementById('filter-class');
+            const repBranchSel = document.getElementById('report-pending-branch');
+            const repClassSel = document.getElementById('report-pending-class');
+
+            const prevBranch = branchSel.value;
+            const prevClass = classSel.value;
+            const prevRepBranch = repBranchSel ? repBranchSel.value : 'ALL';
+            const prevRepClass = repClassSel ? repClassSel.value : 'ALL';
+
+            const branches = [...new Set(records.map(r => r.branch).filter(Boolean))].sort();
+            const classes = [...new Set(records.map(r => r.className).filter(Boolean))].sort();
+
+            const branchOpts = `<option value="ALL">All Branches</option>` + branches.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            const classOpts = `<option value="ALL">All Classes</option>` + classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+            branchSel.innerHTML = branchOpts;
+            classSel.innerHTML = classOpts;
+            if (branches.includes(prevBranch)) branchSel.value = prevBranch;
+            if (classes.includes(prevClass)) classSel.value = prevClass;
+            if (repBranchSel) { repBranchSel.innerHTML = branchOpts; if (branches.includes(prevRepBranch)) repBranchSel.value = prevRepBranch; }
+            if (repClassSel) { repClassSel.innerHTML = classOpts; if (classes.includes(prevRepClass)) repClassSel.value = prevRepClass; }
+        }
+
+        function refreshAllViews() {
+            updateKPIs();
+            populateFilterDropdowns();
             renderMasterTable();
             renderEvaluatorSummary();
             renderReports();
@@ -631,19 +805,23 @@
             const body = document.getElementById('master-body');
             if (!body) return;
             const q = (document.getElementById('master-search')?.value || '').toLowerCase();
-            const rows = records.map((r, i) => ({ r, i })).filter(({ r }) =>
-                `${r.empCode} ${r.evaluatorName} ${r.bundleNo} ${r.subject}`.toLowerCase().includes(q)
-            );
+            const bf = document.getElementById('filter-branch')?.value || 'ALL';
+            const cf = document.getElementById('filter-class')?.value || 'ALL';
+            const rows = records.map((r, i) => ({ r, i })).filter(({ r }) => {
+                if (bf !== 'ALL' && r.branch !== bf) return false;
+                if (cf !== 'ALL' && r.className !== cf) return false;
+                return `${r.empCode} ${r.evaluatorName} ${r.bundleNo} ${r.subject}`.toLowerCase().includes(q);
+            });
             if (!rows.length) { body.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400">No records found.</td></tr>`; return; }
             body.innerHTML = rows.map(({ r, i }) => `
                 <tr class="hover:bg-slate-50">
                     <td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(r.empCode)}</td>
                     <td class="py-3 px-4 font-medium">${escapeHtml(r.evaluatorName)}</td>
                     <td class="py-3 px-4 text-xs font-mono">${escapeHtml(r.mobile || '—')}</td>
-                    <td class="py-3 px-4 text-xs">${escapeHtml(r.subject)} / ${escapeHtml(r.className)}</td>
+                    <td class="py-3 px-4 text-xs">${escapeHtml(r.subject)} / ${escapeHtml(r.branch || '')} / ${escapeHtml(r.className || '')}</td>
                     <td class="py-3 px-4 font-mono text-xs font-bold">${escapeHtml(r.bundleNo)}</td>
                     <td class="py-3 px-4 text-xs font-bold">${escapeHtml(r.status)}</td>
-                    <td class="py-3 px-4 text-xs">${escapeHtml(r.remark || 'Pending')}</td>
+                    <td class="py-3 px-4">${getRemarkBadge(r.remark)}</td>
                     <td class="py-3 px-4">
                         ${r.status !== 'Issued'
                             ? `<button onclick="triggerIssueBundle(${i})" class="px-2.5 py-1 rounded-lg bg-amber-500 text-white text-xs font-bold">OUT</button>`
@@ -669,33 +847,103 @@
             body.innerHTML = list.map(e => {
                 const pct = e.total ? Math.round((e.done / e.total) * 100) : 0;
                 return `
-                    <tr>
+                    <tr class="hover:bg-slate-50">
                         <td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(e.empCode)}</td>
                         <td class="py-3 px-4 font-medium">${escapeHtml(e.name)}</td>
                         <td class="py-3 px-4 text-xs">${escapeHtml(e.subject)}</td>
                         <td class="py-3 px-4 text-center font-bold">${e.total}</td>
                         <td class="py-3 px-4 text-center text-amber-600 font-bold">${e.issued}</td>
                         <td class="py-3 px-4 text-center text-emerald-600 font-bold">${e.done}</td>
-                        <td class="py-3 px-4 text-xs font-bold">${pct}%</td>
+                        <td class="py-3 px-4 w-36">
+                            <div class="flex items-center gap-2">
+                                <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                                    <div class="h-full bg-emerald-500 rounded-full transition-all" style="width: ${pct}%"></div>
+                                </div>
+                                <span class="text-xs font-semibold text-slate-600 w-9 text-right">${pct}%</span>
+                            </div>
+                        </td>
                     </tr>
                 `;
             }).join('');
         }
 
+        function setDailyReportDate(mode) {
+            const input = document.getElementById('report-daily-date');
+            if (!input) return;
+            if (mode === 'all') input.value = '';
+            else {
+                const d = new Date();
+                if (mode === 'yesterday') d.setDate(d.getDate() - 1);
+                input.value = getLocalDateStr(d);
+            }
+            renderReports();
+        }
+
+        function getDailyCompletedList() {
+            const dateVal = document.getElementById('report-daily-date')?.value || '';
+            return records.filter(r => {
+                if (r.remark !== 'Completed') return false;
+                if (!dateVal) return true;
+                if (!r.returnTime) return false;
+                const d = new Date(r.returnTime);
+                return !isNaN(d.getTime()) && getLocalDateStr(d) === dateVal;
+            });
+        }
+
+        function getPendingStaffList() {
+            const search = (document.getElementById('report-pending-search')?.value || '').trim().toLowerCase();
+            const branchFilter = document.getElementById('report-pending-branch')?.value || 'ALL';
+            const classFilter = document.getElementById('report-pending-class')?.value || 'ALL';
+            const map = new Map();
+            records.forEach(r => {
+                if (r.remark === 'Completed') return;
+                if (branchFilter !== 'ALL' && r.branch !== branchFilter) return;
+                if (classFilter !== 'ALL' && r.className !== classFilter) return;
+                if (!map.has(r.empCode)) map.set(r.empCode, { empCode: r.empCode, evaluatorName: r.evaluatorName, subject: r.subject, branch: r.branch, className: r.className, bundles: [] });
+                map.get(r.empCode).bundles.push(r.bundleNo);
+            });
+            return [...map.values()].filter(s => !search || `${s.empCode} ${s.evaluatorName} ${s.subject} ${s.branch} ${s.className} ${s.bundles.join(' ')}`.toLowerCase().includes(search));
+        }
+
         function renderReports() {
-            const body = document.getElementById('report-daily-body');
-            if (!body) return;
-            const done = records.filter(r => r.remark === 'Completed');
-            if (!done.length) { body.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400">No completed bundles yet.</td></tr>`; return; }
-            body.innerHTML = done.map(r => `
-                <tr>
-                    <td class="py-3 px-4 font-mono text-xs">${escapeHtml(r.empCode)}</td>
-                    <td class="py-3 px-4">${escapeHtml(r.evaluatorName)}</td>
-                    <td class="py-3 px-4">${escapeHtml(r.subject)}</td>
-                    <td class="py-3 px-4 font-mono text-xs font-bold">${escapeHtml(r.bundleNo)}</td>
-                    <td class="py-3 px-4 text-xs">${formatDateTime(r.returnTime)}</td>
-                </tr>
-            `).join('');
+            const dailyList = getDailyCompletedList();
+            const dateVal = document.getElementById('report-daily-date')?.value || '';
+            const dailyBody = document.getElementById('report-daily-body');
+            if (dailyBody) {
+                document.getElementById('report-daily-count').textContent = dailyList.length;
+                document.getElementById('report-daily-evaluators').textContent = new Set(dailyList.map(r => r.empCode)).size;
+                document.getElementById('report-daily-label').textContent = dateVal || 'All Dates';
+                dailyBody.innerHTML = dailyList.length ? dailyList.map(r => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(r.empCode)}</td>
+                        <td class="py-3 px-4 font-medium whitespace-nowrap">${escapeHtml(r.evaluatorName)}</td>
+                        <td class="py-3 px-4">${escapeHtml(r.subject)}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">${escapeHtml(r.branch || '')} / ${escapeHtml(r.className || '')}</td>
+                        <td class="py-3 px-4 font-mono text-xs font-bold">${escapeHtml(r.bundleNo)}</td>
+                        <td class="py-3 px-4">${getRemarkBadge('Completed')}</td>
+                        <td class="py-3 px-4 text-xs whitespace-nowrap">${formatDateTime(r.returnTime)}</td>
+                        <td class="py-3 px-4 text-xs font-medium whitespace-nowrap">${calcDuration(r.issueTime, r.returnTime)}</td>
+                        <td class="py-3 px-4 text-xs text-slate-500">${escapeHtml(r.remarks || '—')}</td>
+                    </tr>
+                `).join('') : `<tr><td colspan="9" class="py-8 text-center text-slate-400">No completed bundles found.</td></tr>`;
+            }
+
+            const pendingList = getPendingStaffList();
+            const pendingBody = document.getElementById('report-pending-body');
+            if (pendingBody) {
+                document.getElementById('report-pending-staff-count').textContent = pendingList.length;
+                document.getElementById('report-pending-bundle-count').textContent = pendingList.reduce((sum, s) => sum + s.bundles.length, 0);
+                pendingBody.innerHTML = pendingList.length ? pendingList.map(s => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(s.empCode)}</td>
+                        <td class="py-3 px-4 font-semibold whitespace-nowrap">${escapeHtml(s.evaluatorName)}</td>
+                        <td class="py-3 px-4">${escapeHtml(s.subject)}</td>
+                        <td class="py-3 px-4 whitespace-nowrap">${escapeHtml(s.branch || '')} / ${escapeHtml(s.className || '')}</td>
+                        <td class="py-3 px-4 text-center font-bold text-amber-600">${s.bundles.length}</td>
+                        <td class="py-3 px-4"><div class="flex flex-wrap gap-1.5">${s.bundles.map(b => `<span class="font-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(b)}</span>`).join('')}</div></td>
+                    </tr>
+                `).join('') : `<tr><td colspan="6" class="py-8 text-center text-slate-400">All staff have completed their bundles!</td></tr>`;
+            }
         }
 
         function renderActivityLog() {
@@ -711,14 +959,40 @@
                     <p>${escapeHtml(log.evaluatorName)} (${escapeHtml(log.empCode)})</p>
                     <div class="flex items-center justify-between text-[11px] text-slate-500">
                         <span>${formatDateTime(log.time)}</span>
-                        ${settings.whatsappSlip ? `<button onclick='openWhatsAppReceipt(${JSON.stringify(log).replace(/'/g,"&#39;")}, ${JSON.stringify(log.action)}, ${JSON.stringify(log.time)})' class="text-emerald-700 font-bold hover:underline">WhatsApp</button>` : ''}
+                        ${appSettings.whatsappSlip ? `<button onclick='openWhatsAppReceipt(${JSON.stringify(log).replace(/'/g,"&#39;")}, ${JSON.stringify(log.action)}, ${JSON.stringify(log.time)})' class="text-emerald-700 font-bold hover:underline">WhatsApp</button>` : ''}
                     </div>
                 </div>
             `).join('');
         }
 
+        function printReport(which) {
+            document.body.classList.remove('print-daily', 'print-pending');
+            if (which === 'daily') document.body.classList.add('print-daily');
+            if (which === 'pending') document.body.classList.add('print-pending');
+            window.print();
+            setTimeout(() => document.body.classList.remove('print-daily', 'print-pending'), 500);
+        }
+
+        function exportDailyCompletedExcel() {
+            const list = getDailyCompletedList();
+            if (!list.length) { showToast('Nothing to Export', 'No completed bundles for the selected date.', 'warning'); return; }
+            const ws = XLSX.utils.json_to_sheet(list);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Daily Completed');
+            XLSX.writeFile(wb, `Daily_Completed_${document.getElementById('report-daily-date')?.value || 'All'}.xlsx`);
+        }
+
+        function exportPendingStaffExcel() {
+            const list = getPendingStaffList().map(s => ({ ...s, bundles: s.bundles.join(', ') }));
+            if (!list.length) { showToast('Nothing to Export', 'No pending staff found.', 'warning'); return; }
+            const ws = XLSX.utils.json_to_sheet(list);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Pending Staff');
+            XLSX.writeFile(wb, `Pending_Staff_${getLocalDateStr(new Date())}.xlsx`);
+        }
+
         function downloadTemplate() {
-            const rows = [{ 'Employee Code': '569', 'Evaluator Name': 'Sandip Shinde', 'Mobile Number': '9876543210', 'Subject': 'DS', 'Class': 'S.Y. B.Tech', 'Bundle Number': 'BDL-101' }];
+            const rows = [{ 'Employee Code': '569', 'Evaluator Name': 'Sandip Shinde', 'Mobile Number': '9876543210', 'Subject': 'DS', 'Branch': 'COMP', 'Class': 'S.Y. B.Tech', 'Bundle Number': 'BDL-101' }];
             const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Bundles');
@@ -731,13 +1005,13 @@
             const reader = new FileReader();
             reader.onload = ev => {
                 const wb = XLSX.read(ev.target.result, { type: 'array' });
-                const ws = wb.Sheets[wb.SheetNames[0]];
-                const rows = XLSX.utils.sheet_to_json(ws);
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
                 records = rows.map(row => ({
                     empCode: String(row['Employee Code'] || row['Emp Code'] || '').trim(),
                     evaluatorName: String(row['Evaluator Name'] || row['Name'] || '').trim(),
                     mobile: String(row['Mobile Number'] || row['Mobile'] || row['Phone'] || row['Contact'] || row['WhatsApp'] || '').trim(),
                     subject: String(row['Subject'] || row['Subject Name'] || '').trim(),
+                    branch: String(row['Branch'] || '').trim(),
                     className: String(row['Class'] || '').trim(),
                     bundleNo: String(row['Bundle Number'] || row['Bundle #'] || '').trim(),
                     status: 'Pending',
@@ -757,23 +1031,19 @@
             XLSX.writeFile(wb, 'CAP_Master_Records.xlsx');
         }
 
-        function bootApp() {
+        window.addEventListener('DOMContentLoaded', () => {
+            initTabs();
+            initSigPad();
+            loadFromStorage();
+            const dailyInput = document.getElementById('report-daily-date');
+            if (dailyInput && !dailyInput.value) dailyInput.value = getLocalDateStr(new Date());
+            applySettingsUI();
             updateClock();
-            if (!window.__capClockInterval) window.__capClockInterval = setInterval(updateClock, 1000);
-            try {
-                initTabs();
-                initSigPad();
-                loadFromStorage();
-                applySettingsUI();
-                refreshAllViews();
-                pullFromCloud(false);
-                if (!window.__capSyncInterval) window.__capSyncInterval = setInterval(() => pullFromCloud(false), 5000);
-            } catch (err) {
-                console.error(err);
-            }
-        }
-
-        window.addEventListener('DOMContentLoaded', bootApp);
+            setInterval(updateClock, 1000);
+            refreshAllViews();
+            pullFromCloud(false);
+            setInterval(() => pullFromCloud(false), 5000);
+        });
     </script>
 </body>
 </html>
