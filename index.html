@@ -199,7 +199,7 @@
 
         <!-- TAB 1: DASHBOARD -->
         <section id="tab-dashboard" class="tab-panel space-y-6">
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
                 <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                     <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Evaluators</p>
                     <p id="kpi-evaluators" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
@@ -216,7 +216,11 @@
                     <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Returned (IN)</p>
                     <p id="kpi-returned" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
                 </div>
-                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm col-span-2 sm:col-span-1">
+                <div class="bg-white rounded-2xl p-4 border border-teal-200 shadow-sm bg-teal-50/40">
+                    <p class="text-xs font-semibold text-teal-700 uppercase tracking-wider">Completed</p>
+                    <p id="kpi-completed" class="text-2xl sm:text-3xl font-extrabold text-teal-600 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                     <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pending</p>
                     <p id="kpi-pending" class="text-2xl sm:text-3xl font-extrabold text-slate-700 mt-1">0</p>
                 </div>
@@ -303,7 +307,7 @@
         <!-- TAB: MODERATION DESK -->
         <section id="tab-moderation" class="tab-panel hidden space-y-6">
             <!-- Moderation KPIs -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
                 <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                     <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Moderators</p>
                     <p id="mod-kpi-moderators" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
@@ -320,7 +324,11 @@
                     <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Returned (IN)</p>
                     <p id="mod-kpi-returned" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
                 </div>
-                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm col-span-2 sm:col-span-1">
+                <div class="bg-white rounded-2xl p-4 border border-teal-200 shadow-sm bg-teal-50/40">
+                    <p class="text-xs font-semibold text-teal-700 uppercase tracking-wider">Completed</p>
+                    <p id="mod-kpi-completed" class="text-2xl sm:text-3xl font-extrabold text-teal-600 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
                     <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pending</p>
                     <p id="mod-kpi-pending" class="text-2xl sm:text-3xl font-extrabold text-slate-700 mt-1">0</p>
                 </div>
@@ -1302,7 +1310,7 @@
                     const { type, id } = activeModSignAction;
                     activeModSignAction = null;
                     if (type === 'issue') performIssueModBundle(id, sigData);
-                    else if (type === 'return') performReturnModBundle(id, sigData);
+                    else if (type === 'return') performReturnModBundle(id, sigData, activeModSignAction.remark || 'Completed');
                 } else if (activeIssueSignId) {
                     const sigData = getCanvasDataUrl('issue-sign-canvas');
                     performIssueBundle(activeIssueSignId, sigData);
@@ -1471,6 +1479,17 @@
             return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Pending</span>`;
         }
 
+        function isBundlePendingInScanDesk(modRec) {
+            if (!modRec) return false;
+            const match = records.find(r =>
+                String(r.bundleNo || '').trim().toLowerCase() === String(modRec.bundleNo || '').trim().toLowerCase() &&
+                (!modRec.subjectCode || !r.subjectCode || String(r.subjectCode).trim().toLowerCase() === String(modRec.subjectCode).trim().toLowerCase())
+            );
+            if (!match) return false;
+            const s = String(match.status || '').trim().toLowerCase();
+            return s === 'pending' || s === '';
+        }
+
         function openModSignModal(type, id) {
             const rec = moderationRecords.find(r => r.id === id);
             if (!rec) return;
@@ -1509,6 +1528,16 @@
         function performIssueModBundle(id, issueSignData = '') {
             const rec = moderationRecords.find(r => r.id === id);
             if (!rec) return;
+            if (isBundlePendingInScanDesk(rec)) {
+                showToast('Not Checked Yet', `${rec.bundleNo} is still Pending in Scan / Entry Desk.`, 'warning');
+                return;
+            }
+            const normStatus = String(rec.status || '').trim().toLowerCase();
+            const normRemark = String(rec.remark || '').trim().toLowerCase();
+            if ((normStatus === 'returned' || normStatus === 'in') && normRemark === 'completed') {
+                showToast('Already Completed', `${rec.bundleNo} is already returned & marked Completed.`, 'warning');
+                return;
+            }
             const nowIso = new Date().toISOString();
             const note = (document.getElementById('mod-scan-note')?.value || '').trim();
             rec.status = 'Issued';
@@ -1543,22 +1572,32 @@
             }
             performReturnModBundle(id, '');
         }
-
-        function performReturnModBundle(id, returnSignData = '') {
+        function performReturnModBundle(id, returnSignData = '', remarkStatus = 'Completed') {
             const rec = moderationRecords.find(r => r.id === id);
             if (!rec) return;
+            if (isBundlePendingInScanDesk(rec)) {
+                showToast('Not Checked Yet', `${rec.bundleNo} is still Pending in Scan / Entry Desk.`, 'warning');
+                return;
+            }
+            const normStatus = String(rec.status || '').trim().toLowerCase();
+            const normRemark = String(rec.remark || '').trim().toLowerCase();
+            if ((normStatus === 'returned' || normStatus === 'in') && normRemark === 'completed') {
+                showToast('Already Completed', `${rec.bundleNo} is already returned & marked Completed.`, 'warning');
+                return;
+            }
             const nowIso = new Date().toISOString();
             const note = (document.getElementById('mod-scan-note')?.value || '').trim();
             rec.status = 'Returned';
+            rec.remark = remarkStatus === 'Pending' ? 'Pending' : 'Completed';
             rec.returnTime = nowIso;
             if (returnSignData) rec.returnSign = returnSignData;
             if (note) rec.remarks = note;
-            logActivity('Mod Return (IN)', { empCode: rec.empCode, evaluatorName: rec.moderatorName, bundleNo: rec.bundleNo }, note);
+            logActivity(`Mod Return (IN) - ${rec.remark}`, { empCode: rec.empCode, evaluatorName: rec.moderatorName, bundleNo: rec.bundleNo }, note);
             saveToStorage();
             refreshAllViews();
-            showToast('Moderation Returned', `${rec.bundleNo} returned by ${rec.moderatorName}.`, 'success');
+            showToast('Moderation Returned', `${rec.bundleNo} returned by ${rec.moderatorName} (${rec.remark}).`, 'success');
             if (whatsappMode) {
-                openWhatsAppReceipt('Moderation Return (IN)', {
+                openWhatsAppReceipt(`Moderation Return (IN) - ${rec.remark}`, {
                     evaluatorName: rec.moderatorName,
                     empCode: rec.empCode,
                     mobile: rec.mobile || '',
@@ -1569,6 +1608,18 @@
                     returnTime: rec.returnTime
                 }, nowIso, note);
             }
+        }
+        function returnModBundle(id) {
+            const rec = moderationRecords.find(r => r.id === id);
+            if (!rec) return;
+            const selEl = document.getElementById(`mod-remark-${id}`);
+            const remarkStatus = selEl ? selEl.value : 'Completed';
+            if (signatureMode) {
+                openModSignModal('return', id);
+                if (activeModSignAction) activeModSignAction.remark = remarkStatus;
+                return;
+            }
+            performReturnModBundle(id, '', remarkStatus);
         }
 
         function handleModScanSubmit(event) {
@@ -1591,18 +1642,36 @@
             }
             container.innerHTML = matches.map(r => {
                 const safeId = escapeHtml(r.id).replace(/'/g, "\\'");
-                const issueBtn = `<button type="button" onclick="issueModBundle('${safeId}')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">${r.status === 'Returned' ? 'Re-Issue' : 'Issue OUT'}</button>`;
-                const returnBtn = `<button type="button" onclick="returnModBundle('${safeId}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Return IN</button>`;
+                const normStatus = String(r.status || '').trim().toLowerCase();
+                const normRemark = String(r.remark || '').trim().toLowerCase();
+                const isPendingScan = isBundlePendingInScanDesk(r);
+                const isCompleted = (normStatus === 'returned' || normStatus === 'in') && normRemark === 'completed';
+                const isIssued = normStatus === 'issued' || normStatus === 'out';
+                const issueDisabled = isPendingScan || isCompleted || isIssued;
+                const returnDisabled = isPendingScan || isCompleted;
+                const pendingScanBadge = isPendingScan
+                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700">Not Checked (Scan Desk Pending)</span>`
+                    : '';
+                const remarkSelect = (isIssued && !isPendingScan)
+                    ? `<select id="mod-remark-${safeId}" class="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold outline-none">
+                        <option value="Completed" selected>Completed</option>
+                        <option value="Pending">Pending</option>
+                    </select>`
+                    : '';
+                const issueBtn = `<button type="button" onclick="issueModBundle('${safeId}')" ${issueDisabled ? 'disabled' : ''} class="px-4 py-2 rounded-xl ${issueDisabled ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'} text-xs font-bold transition">${isCompleted ? 'Completed' : (isIssued ? 'Issued OUT' : (r.status === 'Returned' ? 'Re-Issue' : 'Issue OUT'))}</button>`;
+                const returnBtn = `<button type="button" onclick="returnModBundle('${safeId}')" ${returnDisabled ? 'disabled' : ''} class="px-4 py-2 rounded-xl ${returnDisabled ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-xs font-bold transition">Return IN</button>`;
                 return `<div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="font-mono font-bold text-slate-900">${escapeHtml(r.bundleNo)}</span>
                             ${getStatusBadge(r.status)}
+                            ${r.status === 'Returned' ? getRemarkBadge(r.remark || 'Completed') : ''}
+                            ${pendingScanBadge}
                         </div>
                         <p class="text-xs text-slate-600 mt-1">${escapeHtml(r.moderatorName)} (${escapeHtml(r.empCode)}) • ${escapeHtml(r.subjectCode ? `${r.subjectCode} - ${r.subject}` : r.subject)}</p>
                     </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        ${r.status === 'Issued' ? returnBtn : `${issueBtn}${returnBtn}`}
+                    <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                        ${issueBtn}${remarkSelect}${returnBtn}
                     </div>
                 </div>`;
             }).join('');
@@ -1626,11 +1695,14 @@
             }
             tbody.innerHTML = filtered.map(r => {
                 const safeId = escapeHtml(r.id).replace(/'/g, "\\'");
-                const actBtn = r.status === 'Issued'
-                    ? `<button onclick="returnModBundle('${safeId}')" class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold whitespace-nowrap">IN</button>`
-                    : (r.status === 'Returned'
-                        ? `<span class="text-[10px] font-bold text-emerald-700">Done</span>`
-                        : `<button onclick="issueModBundle('${safeId}')" class="px-1.5 py-0.5 rounded bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-semibold whitespace-nowrap">OUT</button>`);
+                const isPendingScan = isBundlePendingInScanDesk(r);
+                const actBtn = isPendingScan
+                    ? `<button disabled title="Bundle is still Pending in Scan / Entry Desk" class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-400 text-[10px] font-semibold whitespace-nowrap cursor-not-allowed">Locked</button>`
+                    : (r.status === 'Issued'
+                        ? `<button onclick="returnModBundle('${safeId}')" class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold whitespace-nowrap">IN</button>`
+                        : (r.status === 'Returned'
+                            ? `<span class="text-[10px] font-bold text-emerald-700">Done</span>`
+                            : `<button onclick="issueModBundle('${safeId}')" class="px-1.5 py-0.5 rounded bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-semibold whitespace-nowrap">OUT</button>`));
                 return `<tr class="hover:bg-slate-50 transition">
                     <td class="py-1.5 px-1 font-mono text-[11px] font-semibold text-indigo-700 break-words">${escapeHtml(r.empCode)}</td>
                     <td class="py-1.5 px-1 font-medium text-slate-900 break-words">${escapeHtml(r.moderatorName)}</td>
@@ -1786,12 +1858,15 @@
             const total = records.length;
             const issued = records.filter(r => r.status === 'Issued').length;
             const returned = records.filter(r => r.status === 'Returned').length;
-            const pending = records.filter(r => r.status === 'Pending').length;
+            const completed = records.filter(r => String(r.remark || '').trim().toLowerCase() === 'completed').length;
+            const pending = total - completed;
 
             document.getElementById('kpi-evaluators').textContent = evals;
             document.getElementById('kpi-total').textContent = total;
             document.getElementById('kpi-issued').textContent = issued;
             document.getElementById('kpi-returned').textContent = returned;
+            const elCompleted = document.getElementById('kpi-completed');
+            if (elCompleted) elCompleted.textContent = completed;
             document.getElementById('kpi-pending').textContent = pending;
         }
 
@@ -2954,18 +3029,21 @@
             const total = moderationRecords.length;
             const issued = moderationRecords.filter(r => r.status === 'Issued').length;
             const returned = moderationRecords.filter(r => r.status === 'Returned').length;
-            const pending = moderationRecords.filter(r => r.status === 'Pending').length;
+            const completed = moderationRecords.filter(r => String(r.remark || '').trim().toLowerCase() === 'completed').length;
+            const pending = total - completed;
 
             const elMod = document.getElementById('mod-kpi-moderators');
             const elTotal = document.getElementById('mod-kpi-total');
             const elIssued = document.getElementById('mod-kpi-issued');
             const elReturned = document.getElementById('mod-kpi-returned');
+            const elCompleted = document.getElementById('mod-kpi-completed');
             const elPending = document.getElementById('mod-kpi-pending');
 
             if (elMod) elMod.textContent = moderators;
             if (elTotal) elTotal.textContent = total;
             if (elIssued) elIssued.textContent = issued;
             if (elReturned) elReturned.textContent = returned;
+            if (elCompleted) elCompleted.textContent = completed;
             if (elPending) elPending.textContent = pending;
         }
 
@@ -2982,6 +3060,8 @@
             updateModKPIs();
             renderModTodayTable();
             renderModTable();
+            const modQ = (document.getElementById('mod-scan-input')?.value || '').trim();
+            if (modQ) renderModScanResults(modQ);
         }
 
         function bootApp() {
