@@ -115,14 +115,38 @@
             </select>
             <label for="remarks-input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Optional Note</label>
             <input type="text" id="remarks-input" placeholder="All scripts OK, or note discrepancy..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm mb-4">
-            <div id="remarks-backdate-wrapper" class="hidden mb-5">
+            <div id="remarks-backdate-wrapper" class="hidden mb-4">
                 <label for="remarks-datetime-input" class="block text-xs font-semibold text-amber-700 uppercase tracking-wider mb-1.5">Return Date &amp; Time (Backdate Entry)</label>
                 <input type="datetime-local" id="remarks-datetime-input" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50/40 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none text-sm">
                 <p class="text-[11px] text-amber-700 mt-1">Leave blank to use the current date &amp; time.</p>
             </div>
+            <div id="remarks-sign-wrapper" class="hidden mb-5">
+                <div class="flex items-center justify-between mb-1.5">
+                    <label class="text-xs font-semibold text-indigo-700 uppercase tracking-wider">Receiver's / Evaluator's Signature</label>
+                    <button type="button" onclick="clearCanvas('remarks-sign-canvas')" class="text-[11px] font-semibold text-rose-600 hover:underline">Clear</button>
+                </div>
+                <canvas id="remarks-sign-canvas" width="380" height="110" class="w-full h-28 bg-slate-50 border-2 border-dashed border-indigo-300 rounded-xl touch-none cursor-crosshair"></canvas>
+            </div>
             <div class="flex justify-end gap-3">
                 <button id="remarks-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
                 <button id="remarks-confirm" class="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition">Confirm Return</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Issue Bundle Signature Modal -->
+    <div id="issue-sign-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Issue Bundle (OUT) — Signature</h3>
+            <p id="issue-sign-bundle-info" class="text-sm text-slate-600 mb-4"></p>
+            <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-semibold text-indigo-700 uppercase tracking-wider">Examiner's Signature</label>
+                <button type="button" onclick="clearCanvas('issue-sign-canvas')" class="text-[11px] font-semibold text-rose-600 hover:underline">Clear</button>
+            </div>
+            <canvas id="issue-sign-canvas" width="380" height="120" class="w-full h-32 bg-slate-50 border-2 border-dashed border-indigo-300 rounded-xl touch-none cursor-crosshair mb-5"></canvas>
+            <div class="flex justify-end gap-3">
+                <button id="issue-sign-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+                <button id="issue-sign-confirm" class="px-4 py-2 text-sm font-medium text-white bg-amber-500 hover:bg-amber-600 rounded-xl transition">Confirm Issue (OUT)</button>
             </div>
         </div>
     </div>
@@ -590,6 +614,26 @@
                             <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
                         </label>
                     </div>
+                    <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200 flex items-center justify-between gap-4">
+                        <div>
+                            <p class="text-sm font-semibold text-indigo-900">On-Screen Signature Pad</p>
+                            <p class="text-xs text-indigo-700 mt-0.5">Capture finger/mouse signature during Issue (OUT) and Return (IN). Syncs to all devices.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="toggle-signature-mode" onchange="toggleSignatureMode(this.checked)" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                        </label>
+                    </div>
+                    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-4">
+                        <div>
+                            <p class="text-sm font-semibold text-emerald-900">WhatsApp Confirmation Slip</p>
+                            <p class="text-xs text-emerald-700 mt-0.5">Show a one-tap WhatsApp receipt button after every Issue (OUT) or Return (IN). Syncs to all devices.</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="toggle-whatsapp-mode" onchange="toggleWhatsappMode(this.checked)" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                        </label>
+                    </div>
                     <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 space-y-3">
                         <p class="text-sm font-semibold text-rose-900">Reset All Data</p>
                         <button onclick="promptClearData()" class="w-full px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Clear / Reset All Data</button>
@@ -613,18 +657,23 @@
         const STORAGE_KEY_CLOUD_URL = 'cap_tracker_cloud_url_v1';
         const STORAGE_KEY_CLOUD_ID = 'cap_tracker_cloud_id_v1';
         const STORAGE_KEY_BACKDATE_MODE = 'cap_tracker_backdate_mode_v1';
+        const STORAGE_KEY_SIGNATURE_MODE = 'cap_tracker_signature_mode_v1';
+        const STORAGE_KEY_WHATSAPP_MODE = 'cap_tracker_whatsapp_mode_v1';
         const DEFAULT_CLOUD_URL = 'https://cap-tracker-4b51b-default-rtdb.asia-southeast1.firebasedatabase.app';
         const DEFAULT_CLOUD_ID = 'pict_cap_2026';
-        const RESET_ADMIN_PASSWORD = 'CAP@2026';
+        const RESET_ADMIN_PASSWORD = 'cap@2026';
 
         let records = [];
         let activityLogs = [];
         let transactionHistory = [];
         let activeRemarksId = null;
+        let activeIssueSignId = null;
         let confirmCallback = null;
         let confirmRequiredPassword = null;
         let importTabUnlocked = false;
         let backdateMode = false;
+        let signatureMode = false;
+        let whatsappMode = false;
         let cloudUrl = DEFAULT_CLOUD_URL;
         let cloudCenterId = DEFAULT_CLOUD_ID;
         let cloudSyncTimer = null;
@@ -720,7 +769,9 @@
                 activityLogs: activityLogs.slice(0, 50),
                 transactionHistory,
                 examName: getExamName(),
-                backdateMode
+                backdateMode,
+                signatureMode,
+                whatsappMode
             };
             try {
                 const res = await fetch(endpoint, {
@@ -769,6 +820,16 @@
                         backdateMode = data.backdateMode;
                         try { localStorage.setItem(STORAGE_KEY_BACKDATE_MODE, backdateMode ? '1' : '0'); } catch (e) {}
                         applyBackdateUI();
+                    }
+                    if (typeof data.signatureMode === 'boolean' && data.signatureMode !== signatureMode) {
+                        signatureMode = data.signatureMode;
+                        try { localStorage.setItem(STORAGE_KEY_SIGNATURE_MODE, signatureMode ? '1' : '0'); } catch (e) {}
+                        applyFeatureTogglesUI();
+                    }
+                    if (typeof data.whatsappMode === 'boolean' && data.whatsappMode !== whatsappMode) {
+                        whatsappMode = data.whatsappMode;
+                        try { localStorage.setItem(STORAGE_KEY_WHATSAPP_MODE, whatsappMode ? '1' : '0'); } catch (e) {}
+                        applyFeatureTogglesUI();
                     }
                     try {
                         localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
@@ -826,6 +887,93 @@
                 const scanDt = document.getElementById('scan-datetime-input');
                 if (scanDt && !scanDt.value) scanDt.value = toDateTimeLocalValue(new Date());
             }
+        }
+
+        function applyFeatureTogglesUI() {
+            const sigToggle = document.getElementById('toggle-signature-mode');
+            if (sigToggle) sigToggle.checked = signatureMode;
+            const remSigWrap = document.getElementById('remarks-sign-wrapper');
+            if (remSigWrap) remSigWrap.classList.toggle('hidden', !signatureMode);
+            const waToggle = document.getElementById('toggle-whatsapp-mode');
+            if (waToggle) waToggle.checked = whatsappMode;
+        }
+
+        function toggleSignatureMode(enabled) {
+            signatureMode = !!enabled;
+            try { localStorage.setItem(STORAGE_KEY_SIGNATURE_MODE, signatureMode ? '1' : '0'); } catch (e) {}
+            applyFeatureTogglesUI();
+            if (cloudUrl) pushLocalToCloud(false);
+            showToast(
+                signatureMode ? 'Signature Pad Enabled' : 'Signature Pad Disabled',
+                signatureMode ? 'Evaluators will sign on screen during Issue OUT & Return IN.' : 'Signature prompt turned off (synced to all devices).',
+                signatureMode ? 'success' : 'info'
+            );
+        }
+
+        function toggleWhatsappMode(enabled) {
+            whatsappMode = !!enabled;
+            try { localStorage.setItem(STORAGE_KEY_WHATSAPP_MODE, whatsappMode ? '1' : '0'); } catch (e) {}
+            applyFeatureTogglesUI();
+            if (cloudUrl) pushLocalToCloud(false);
+            renderActivityLog();
+            showToast(
+                whatsappMode ? 'WhatsApp Confirmation Enabled' : 'WhatsApp Confirmation Disabled',
+                whatsappMode ? 'One-tap WhatsApp receipt buttons are now active (synced to all devices).' : 'WhatsApp buttons turned off (synced to all devices).',
+                whatsappMode ? 'success' : 'info'
+            );
+        }
+
+        function setupSignatureCanvas(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || canvas.dataset.sigReady === '1') return;
+            canvas.dataset.sigReady = '1';
+            const ctx = canvas.getContext('2d');
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#0f172a';
+            let drawing = false;
+            const getPos = (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: (clientX - rect.left) * (canvas.width / rect.width),
+                    y: (clientY - rect.top) * (canvas.height / rect.height)
+                };
+            };
+            const start = (e) => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); };
+            const move = (e) => { if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); canvas.dataset.hasStroke = '1'; e.preventDefault(); };
+            const end = () => { drawing = false; };
+            canvas.addEventListener('mousedown', start);
+            canvas.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', end);
+            canvas.addEventListener('touchstart', start, { passive: false });
+            canvas.addEventListener('touchmove', move, { passive: false });
+            canvas.addEventListener('touchend', end);
+        }
+
+        function clearCanvas(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            canvas.dataset.hasStroke = '';
+        }
+
+        function getCanvasDataUrl(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas || canvas.dataset.hasStroke !== '1') return '';
+            return canvas.toDataURL('image/png');
+        }
+
+        function openWhatsAppReceipt(action, rec, timeIso, note = '') {
+            const msg = `CAP Center Receipt%0A` +
+                `Action: *${action}*%0A` +
+                `Examiner: ${rec.evaluatorName} (${rec.empCode})%0A` +
+                `Bundle #: *${rec.bundleNo}*%0A` +
+                `Subject: ${rec.subject}%0A` +
+                `Time: ${formatDateTime(timeIso)}` +
+                (note ? `%0ANote: ${note}` : '');
+            window.open(`https://wa.me/?text=${msg}`, '_blank');
         }
 
         function toggleBackdateMode(enabled) {
@@ -959,10 +1107,21 @@
             document.getElementById('remarks-confirm')?.addEventListener('click', () => {
                 if (activeRemarksId) {
                     const customIso = getSelectedIsoTime('remarks-datetime-input');
-                    returnBundle(activeRemarksId, document.getElementById('remarks-input').value.trim(), document.getElementById('remarks-select').value, customIso);
+                    const returnSign = signatureMode ? getCanvasDataUrl('remarks-sign-canvas') : '';
+                    returnBundle(activeRemarksId, document.getElementById('remarks-input').value.trim(), document.getElementById('remarks-select').value, customIso, returnSign);
                 }
                 closeRemarksModal();
             });
+            document.getElementById('issue-sign-cancel')?.addEventListener('click', closeIssueSignModal);
+            document.getElementById('issue-sign-confirm')?.addEventListener('click', () => {
+                if (activeIssueSignId) {
+                    const sigData = getCanvasDataUrl('issue-sign-canvas');
+                    performIssueBundle(activeIssueSignId, sigData);
+                }
+                closeIssueSignModal();
+            });
+            setupSignatureCanvas('issue-sign-canvas');
+            setupSignatureCanvas('remarks-sign-canvas');
         }
 
         function showConfirm(title, message, onConfirm, requiredPassword = null) {
@@ -988,6 +1147,23 @@
             modal.classList.add('flex');
         }
 
+        function openIssueSignModal(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            activeIssueSignId = id;
+            document.getElementById('issue-sign-bundle-info').textContent = `Bundle ${rec.bundleNo} — ${rec.evaluatorName} (${rec.empCode})`;
+            clearCanvas('issue-sign-canvas');
+            const modal = document.getElementById('issue-sign-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeIssueSignModal() {
+            activeIssueSignId = null;
+            const modal = document.getElementById('issue-sign-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
         function openRemarksModal(id, prefillNote = null) {
             const rec = records.find(r => r.id === id);
             if (!rec) return;
@@ -995,6 +1171,7 @@
             document.getElementById('remarks-bundle-info').textContent = `Bundle ${rec.bundleNo} — ${rec.evaluatorName} (${rec.empCode})`;
             document.getElementById('remarks-select').value = rec.remark === 'Pending' ? 'Pending' : 'Completed';
             document.getElementById('remarks-input').value = prefillNote !== null ? prefillNote : (rec.remarks || '');
+            clearCanvas('remarks-sign-canvas');
             const dtInput = document.getElementById('remarks-datetime-input');
             if (dtInput && backdateMode) {
                 const scanDt = (document.getElementById('scan-datetime-input')?.value || '').trim();
@@ -1039,7 +1216,10 @@
                 if (examInput) examInput.value = savedExamName;
 
                 backdateMode = localStorage.getItem(STORAGE_KEY_BACKDATE_MODE) === '1';
+                signatureMode = localStorage.getItem(STORAGE_KEY_SIGNATURE_MODE) === '1';
+                whatsappMode = localStorage.getItem(STORAGE_KEY_WHATSAPP_MODE) === '1';
                 applyBackdateUI();
+                applyFeatureTogglesUI();
 
                 cloudUrl = (localStorage.getItem(STORAGE_KEY_CLOUD_URL) || DEFAULT_CLOUD_URL).replace(/\/+$/, '');
                 cloudCenterId = localStorage.getItem(STORAGE_KEY_CLOUD_ID) || DEFAULT_CLOUD_ID;
@@ -1155,6 +1335,16 @@
                 showToast('Issue Blocked', `${rec.evaluatorName} already has ${active.bundleNo} (${active.status}, Remark: ${active.remark}). Complete & Return it first.`, 'error');
                 return;
             }
+            if (signatureMode) {
+                openIssueSignModal(id);
+                return;
+            }
+            performIssueBundle(id, '');
+        }
+
+        function performIssueBundle(id, issueSignData = '') {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
             const nowIso = getSelectedIsoTime('scan-datetime-input');
             rec.status = 'Issued';
             rec.remark = 'Pending';
@@ -1172,6 +1362,8 @@
                 qty: rec.qty || 35,
                 issueTime: nowIso,
                 returnTime: null,
+                issueSign: issueSignData,
+                returnSign: '',
                 remark: 'Pending',
                 remarks: rec.remarks || ''
             });
@@ -1181,7 +1373,7 @@
             showToast('Bundle Issued (OUT)', `${rec.bundleNo} issued to ${rec.evaluatorName}.`, 'success');
         }
 
-        function returnBundle(id, note = '', remarkStatus = 'Completed', customIso = null) {
+        function returnBundle(id, note = '', remarkStatus = 'Completed', customIso = null, returnSignData = '') {
             const rec = records.find(r => r.id === id);
             if (!rec) return;
             const nowIso = customIso || getSelectedIsoTime('scan-datetime-input');
@@ -1195,6 +1387,7 @@
                 openEntry.returnTime = nowIso;
                 openEntry.remark = rec.remark;
                 openEntry.remarks = rec.remarks || '';
+                if (returnSignData) openEntry.returnSign = returnSignData;
             } else {
                 transactionHistory.push({
                     id: `${rec.id}-${Date.now()}`,
@@ -1208,6 +1401,8 @@
                     qty: rec.qty || 35,
                     issueTime: rec.issueTime || nowIso,
                     returnTime: nowIso,
+                    issueSign: '',
+                    returnSign: returnSignData || '',
                     remark: rec.remark,
                     remarks: rec.remarks || ''
                 });
@@ -1329,15 +1524,21 @@
                 container.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">No activity recorded yet.</p>`;
                 return;
             }
-            container.innerHTML = activityLogs.slice(0, 20).map(l => `
+            container.innerHTML = activityLogs.slice(0, 20).map(l => {
+                const rec = records.find(r => r.empCode === l.empCode && r.bundleNo === l.bundleNo);
+                const waBtn = (whatsappMode && rec)
+                    ? `<button onclick='openWhatsAppReceipt(${JSON.stringify(l.action)}, ${JSON.stringify({ evaluatorName: rec.evaluatorName, empCode: rec.empCode, bundleNo: rec.bundleNo, subject: rec.subject })}, ${JSON.stringify(l.time)}, ${JSON.stringify(l.note || "")})' class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">WhatsApp Receipt</button>`
+                    : '';
+                return `
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
                     <div class="flex justify-between font-bold text-slate-800">
                         <span>${escapeHtml(l.action)} — ${escapeHtml(l.bundleNo)}</span>
                         <span class="text-slate-400 font-normal">${formatShortTime(l.time)}</span>
                     </div>
                     <div class="text-slate-600 mt-0.5">${escapeHtml(l.evaluatorName)} (${escapeHtml(l.empCode)})</div>
-                </div>
-            `).join('');
+                    ${waBtn}
+                </div>`;
+            }).join('');
         }
 
         function getEvaluatorSummaryList() {
@@ -1675,14 +1876,16 @@
                 const issueT = formatShortTime(r.issueTime);
                 const returnT = formatShortTime(r.returnTime);
                 const remarkText = r.remarks ? `${r.remark} (${r.remarks})` : (r.remark || 'Pending');
+                const issueSignHtml = r.issueSign ? `<img src="${r.issueSign}" alt="Sign" class="h-7 mx-auto object-contain">` : '';
+                const returnSignHtml = r.returnSign ? `<img src="${r.returnSign}" alt="Sign" class="h-7 mx-auto object-contain">` : '';
                 return `<tr>
                     <td class="text-center whitespace-nowrap">${escapeHtml(dateStr)}</td>
                     <td class="text-center font-semibold">${escapeHtml(r.bundleNo)}</td>
                     <td class="text-center">${escapeHtml(qty)}</td>
                     <td class="text-center">${escapeHtml(issueT)}</td>
-                    <td></td>
+                    <td class="text-center">${issueSignHtml}</td>
                     <td class="text-center">${escapeHtml(returnT)}</td>
-                    <td></td>
+                    <td class="text-center">${returnSignHtml}</td>
                     <td>${escapeHtml(remarkText)}</td>
                 </tr>`;
             });
