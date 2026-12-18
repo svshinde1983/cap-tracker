@@ -544,7 +544,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div class="md:col-span-2">
                         <label for="firebase-db-url" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Firebase Realtime Database URL</label>
-                        <input type="url" id="firebase-db-url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm">
+                        <input type="url" id="firebase-db-url" value="https://cap-tracker-4b51b-default-rtdb.asia-southeast1.firebasedatabase.app" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm">
                     </div>
                     <div>
                         <label for="firebase-center-id" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Center / Room ID</label>
@@ -613,6 +613,8 @@
         const STORAGE_KEY_CLOUD_URL = 'cap_tracker_cloud_url_v1';
         const STORAGE_KEY_CLOUD_ID = 'cap_tracker_cloud_id_v1';
         const STORAGE_KEY_BACKDATE_MODE = 'cap_tracker_backdate_mode_v1';
+        const DEFAULT_CLOUD_URL = 'https://cap-tracker-4b51b-default-rtdb.asia-southeast1.firebasedatabase.app';
+        const DEFAULT_CLOUD_ID = 'pict_cap_2026';
         const RESET_ADMIN_PASSWORD = 'CAP@2026';
 
         let records = [];
@@ -623,8 +625,8 @@
         let confirmRequiredPassword = null;
         let importTabUnlocked = false;
         let backdateMode = false;
-        let cloudUrl = '';
-        let cloudCenterId = 'pict_cap_2026';
+        let cloudUrl = DEFAULT_CLOUD_URL;
+        let cloudCenterId = DEFAULT_CLOUD_ID;
         let cloudSyncTimer = null;
         let lastCloudUpdatedAt = 0;
 
@@ -1032,8 +1034,8 @@
                 backdateMode = localStorage.getItem(STORAGE_KEY_BACKDATE_MODE) === '1';
                 applyBackdateUI();
 
-                cloudUrl = localStorage.getItem(STORAGE_KEY_CLOUD_URL) || '';
-                cloudCenterId = localStorage.getItem(STORAGE_KEY_CLOUD_ID) || 'pict_cap_2026';
+                cloudUrl = (localStorage.getItem(STORAGE_KEY_CLOUD_URL) || DEFAULT_CLOUD_URL).replace(/\/+$/, '');
+                cloudCenterId = localStorage.getItem(STORAGE_KEY_CLOUD_ID) || DEFAULT_CLOUD_ID;
                 const urlInput = document.getElementById('firebase-db-url');
                 const idInput = document.getElementById('firebase-center-id');
                 if (urlInput && cloudUrl) urlInput.value = cloudUrl;
