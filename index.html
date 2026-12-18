@@ -114,7 +114,12 @@
                 <option value="Pending">Pending</option>
             </select>
             <label for="remarks-input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Optional Note</label>
-            <input type="text" id="remarks-input" placeholder="All scripts OK, or note discrepancy..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm mb-5">
+            <input type="text" id="remarks-input" placeholder="All scripts OK, or note discrepancy..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm mb-4">
+            <div id="remarks-backdate-wrapper" class="hidden mb-5">
+                <label for="remarks-datetime-input" class="block text-xs font-semibold text-amber-700 uppercase tracking-wider mb-1.5">Return Date &amp; Time (Backdate Entry)</label>
+                <input type="datetime-local" id="remarks-datetime-input" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-amber-50/40 focus:border-amber-500 focus:ring-2 focus:ring-amber-200 outline-none text-sm">
+                <p class="text-[11px] text-amber-700 mt-1">Leave blank to use the current date &amp; time.</p>
+            </div>
             <div class="flex justify-end gap-3">
                 <button id="remarks-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
                 <button id="remarks-confirm" class="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition">Confirm Return</button>
@@ -265,6 +270,13 @@
                                 <label for="scan-remarks" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Optional Note</label>
                                 <input type="text" id="scan-remarks" placeholder="e.g., All scripts verified..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
                             </div>
+                        </div>
+                        <div id="scan-backdate-wrapper" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <p class="text-xs font-bold text-amber-800 uppercase tracking-wider">Previous Date / Backdate Entry Mode is ON</p>
+                                <p class="text-xs text-amber-700">Pick a date &amp; time below for Issue (OUT) or Return (IN). Leave blank for current time.</p>
+                            </div>
+                            <input type="datetime-local" id="scan-datetime-input" class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm font-medium outline-none focus:border-amber-500">
                         </div>
                     </form>
                     <div id="scan-results" class="mt-6 space-y-3">
@@ -568,6 +580,16 @@
                         <p class="text-sm font-semibold text-emerald-900">Full Tracking Ledger (.xlsx)</p>
                         <button onclick="exportToExcel()" class="w-full px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Export Report to Excel</button>
                     </div>
+                    <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-4">
+                        <div>
+                            <p class="text-sm font-semibold text-amber-900">Backdate Entry Mode (Previous Dates)</p>
+                            <p class="text-xs text-amber-700 mt-0.5">Allow entering past dates &amp; times for Issue (OUT) and Return (IN).</p>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                            <input type="checkbox" id="toggle-backdate-mode" onchange="toggleBackdateMode(this.checked)" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                        </label>
+                    </div>
                     <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 space-y-3">
                         <p class="text-sm font-semibold text-rose-900">Reset All Data</p>
                         <button onclick="promptClearData()" class="w-full px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Clear / Reset All Data</button>
@@ -590,6 +612,7 @@
         const STORAGE_KEY_EXAM_NAME = 'cap_tracker_exam_name_v1';
         const STORAGE_KEY_CLOUD_URL = 'cap_tracker_cloud_url_v1';
         const STORAGE_KEY_CLOUD_ID = 'cap_tracker_cloud_id_v1';
+        const STORAGE_KEY_BACKDATE_MODE = 'cap_tracker_backdate_mode_v1';
         const RESET_ADMIN_PASSWORD = 'CAP@2026';
 
         let records = [];
@@ -599,6 +622,7 @@
         let confirmCallback = null;
         let confirmRequiredPassword = null;
         let importTabUnlocked = false;
+        let backdateMode = false;
         let cloudUrl = '';
         let cloudCenterId = 'pict_cap_2026';
         let cloudSyncTimer = null;
@@ -774,6 +798,49 @@
             return `${y}-${m}-${d}`;
         }
 
+        function toDateTimeLocalValue(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            const hh = String(dateObj.getHours()).padStart(2, '0');
+            const mm = String(dateObj.getMinutes()).padStart(2, '0');
+            return `${y}-${m}-${d}T${hh}:${mm}`;
+        }
+
+        function applyBackdateUI() {
+            const toggle = document.getElementById('toggle-backdate-mode');
+            if (toggle) toggle.checked = backdateMode;
+            const scanWrap = document.getElementById('scan-backdate-wrapper');
+            if (scanWrap) scanWrap.classList.toggle('hidden', !backdateMode);
+            const remWrap = document.getElementById('remarks-backdate-wrapper');
+            if (remWrap) remWrap.classList.toggle('hidden', !backdateMode);
+            if (backdateMode) {
+                const scanDt = document.getElementById('scan-datetime-input');
+                if (scanDt && !scanDt.value) scanDt.value = toDateTimeLocalValue(new Date());
+            }
+        }
+
+        function toggleBackdateMode(enabled) {
+            backdateMode = !!enabled;
+            try {
+                localStorage.setItem(STORAGE_KEY_BACKDATE_MODE, backdateMode ? '1' : '0');
+            } catch (e) {}
+            applyBackdateUI();
+            showToast(
+                backdateMode ? 'Backdate Mode Enabled' : 'Backdate Mode Disabled',
+                backdateMode ? 'You can now select previous dates & times for Issue OUT and Return IN.' : 'Entries will use the current live date & time.',
+                backdateMode ? 'warning' : 'info'
+            );
+        }
+
+        function getSelectedIsoTime(inputId) {
+            if (!backdateMode) return new Date().toISOString();
+            const raw = (document.getElementById(inputId)?.value || '').trim();
+            if (!raw) return new Date().toISOString();
+            const d = new Date(raw);
+            return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+        }
+
         function formatDateTime(iso) {
             if (!iso) return '—';
             const d = new Date(iso);
@@ -882,7 +949,8 @@
             document.getElementById('remarks-cancel')?.addEventListener('click', closeRemarksModal);
             document.getElementById('remarks-confirm')?.addEventListener('click', () => {
                 if (activeRemarksId) {
-                    returnBundle(activeRemarksId, document.getElementById('remarks-input').value.trim(), document.getElementById('remarks-select').value);
+                    const customIso = getSelectedIsoTime('remarks-datetime-input');
+                    returnBundle(activeRemarksId, document.getElementById('remarks-input').value.trim(), document.getElementById('remarks-select').value, customIso);
                 }
                 closeRemarksModal();
             });
@@ -918,6 +986,11 @@
             document.getElementById('remarks-bundle-info').textContent = `Bundle ${rec.bundleNo} — ${rec.evaluatorName} (${rec.empCode})`;
             document.getElementById('remarks-select').value = rec.remark === 'Pending' ? 'Pending' : 'Completed';
             document.getElementById('remarks-input').value = prefillNote !== null ? prefillNote : (rec.remarks || '');
+            const dtInput = document.getElementById('remarks-datetime-input');
+            if (dtInput && backdateMode) {
+                const scanDt = (document.getElementById('scan-datetime-input')?.value || '').trim();
+                dtInput.value = scanDt || toDateTimeLocalValue(new Date());
+            }
             const modal = document.getElementById('remarks-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -955,6 +1028,9 @@
                 const savedExamName = localStorage.getItem(STORAGE_KEY_EXAM_NAME) || '';
                 const examInput = document.getElementById('sheet-exam-name-input');
                 if (examInput) examInput.value = savedExamName;
+
+                backdateMode = localStorage.getItem(STORAGE_KEY_BACKDATE_MODE) === '1';
+                applyBackdateUI();
 
                 cloudUrl = localStorage.getItem(STORAGE_KEY_CLOUD_URL) || '';
                 cloudCenterId = localStorage.getItem(STORAGE_KEY_CLOUD_ID) || 'pict_cap_2026';
@@ -1070,7 +1146,7 @@
                 showToast('Issue Blocked', `${rec.evaluatorName} already has ${active.bundleNo} (${active.status}, Remark: ${active.remark}). Complete & Return it first.`, 'error');
                 return;
             }
-            const nowIso = new Date().toISOString();
+            const nowIso = getSelectedIsoTime('scan-datetime-input');
             rec.status = 'Issued';
             rec.remark = 'Pending';
             rec.issueTime = nowIso;
@@ -1096,10 +1172,10 @@
             showToast('Bundle Issued (OUT)', `${rec.bundleNo} issued to ${rec.evaluatorName}.`, 'success');
         }
 
-        function returnBundle(id, note = '', remarkStatus = 'Completed') {
+        function returnBundle(id, note = '', remarkStatus = 'Completed', customIso = null) {
             const rec = records.find(r => r.id === id);
             if (!rec) return;
-            const nowIso = new Date().toISOString();
+            const nowIso = customIso || getSelectedIsoTime('scan-datetime-input');
             rec.status = 'Returned';
             rec.remark = remarkStatus === 'Pending' ? 'Pending' : 'Completed';
             rec.returnTime = nowIso;
