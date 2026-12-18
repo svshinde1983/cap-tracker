@@ -966,6 +966,9 @@
         }
 
         function openWhatsAppReceipt(action, rec, timeIso, note = '') {
+            const rawPhone = String(rec.mobile || '').replace(/\D/g, '');
+            let phone = rawPhone;
+            if (phone.length === 10) phone = `91${phone}`;
             const msg = `CAP Center Receipt%0A` +
                 `Action: *${action}*%0A` +
                 `Examiner: ${rec.evaluatorName} (${rec.empCode})%0A` +
@@ -973,7 +976,8 @@
                 `Subject: ${rec.subject}%0A` +
                 `Time: ${formatDateTime(timeIso)}` +
                 (note ? `%0ANote: ${note}` : '');
-            window.open(`https://wa.me/?text=${msg}`, '_blank');
+            const url = phone ? `https://wa.me/${phone}?text=${msg}` : `https://wa.me/?text=${msg}`;
+            window.open(url, '_blank');
         }
 
         function toggleBackdateMode(enabled) {
@@ -1527,7 +1531,7 @@
             container.innerHTML = activityLogs.slice(0, 20).map(l => {
                 const rec = records.find(r => r.empCode === l.empCode && r.bundleNo === l.bundleNo);
                 const waBtn = (whatsappMode && rec)
-                    ? `<button onclick='openWhatsAppReceipt(${JSON.stringify(l.action)}, ${JSON.stringify({ evaluatorName: rec.evaluatorName, empCode: rec.empCode, bundleNo: rec.bundleNo, subject: rec.subject })}, ${JSON.stringify(l.time)}, ${JSON.stringify(l.note || "")})' class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">WhatsApp Receipt</button>`
+                    ? `<button onclick='openWhatsAppReceipt(${JSON.stringify(l.action)}, ${JSON.stringify({ evaluatorName: rec.evaluatorName, empCode: rec.empCode, bundleNo: rec.bundleNo, subject: rec.subject, mobile: rec.mobile || "" })}, ${JSON.stringify(l.time)}, ${JSON.stringify(l.note || "")})' class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">WhatsApp Receipt</button>`
                     : '';
                 return `
                 <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
@@ -2225,6 +2229,7 @@
                         const branch = getVal(row, ['Branch', 'Department', 'Dept']) || 'Engineering';
                         const className = getVal(row, ['Class', 'Year']) || 'FE';
                         const qty = parseInt(getVal(row, ['QTY', 'Qty', 'Quantity', 'Scripts']), 10) || 35;
+                        const mobile = getVal(row, ['Mobile Number', 'Mobile', 'Phone Number', 'Phone', 'Contact', 'Contact Number', 'WhatsApp', 'WhatsApp Number']);
                         list.forEach(bundleNo => {
                             records.push({
                                 id: `${empCode}-${bundleNo}-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
@@ -2235,6 +2240,7 @@
                                 className,
                                 bundleNo,
                                 qty,
+                                mobile,
                                 status: remark === 'Completed' ? 'Returned' : 'Pending',
                                 remark,
                                 issueTime: null,
@@ -2263,7 +2269,7 @@
         }
 
         function downloadSampleTemplate() {
-            const ws = XLSX.utils.json_to_sheet([{ 'Employee Code': 'EMP001', 'Evaluator Name': 'Dr. Rajesh Kulkarni', 'Subject Name': 'Data Structures', 'Branch': 'Computer', 'Class': 'SE', 'Assigned Bundle Numbers': '1, 2', 'Remark': 'Pending' }]);
+            const ws = XLSX.utils.json_to_sheet([{ 'Employee Code': 'EMP001', 'Evaluator Name': 'Dr. Rajesh Kulkarni', 'Mobile Number': '9876543210', 'Subject Name': 'Data Structures', 'Branch': 'Computer', 'Class': 'SE', 'Assigned Bundle Numbers': '1, 2', 'Remark': 'Pending' }]);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Template');
             XLSX.writeFile(wb, 'CAP_Bundle_Import_Template.xlsx');
