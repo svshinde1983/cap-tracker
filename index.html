@@ -91,7 +91,12 @@
     <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
             <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirm Action</h3>
-            <p id="confirm-message" class="text-sm text-slate-600 mb-6">Are you sure you want to proceed?</p>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-4">Are you sure you want to proceed?</p>
+            <div id="confirm-password-wrapper" class="hidden mb-5">
+                <label for="confirm-password-input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Enter Admin Password</label>
+                <input type="password" id="confirm-password-input" placeholder="Enter password to confirm reset..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm">
+                <p id="confirm-password-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">Incorrect password. Data was not cleared.</p>
+            </div>
             <div class="flex justify-end gap-3">
                 <button id="confirm-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
                 <button id="confirm-ok" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">Confirm</button>
@@ -593,14 +598,15 @@
         const STORAGE_KEY_EXAM_NAME = 'cap_tracker_exam_name_v1';
         const STORAGE_KEY_CLOUD_URL = 'cap_tracker_cloud_url_v1';
         const STORAGE_KEY_CLOUD_ID = 'cap_tracker_cloud_id_v1';
+        const RESET_ADMIN_PASSWORD = 'CAP@2026';
 
         let records = [];
         let activityLogs = [];
         let transactionHistory = [];
         let activeRemarksId = null;
         let confirmCallback = null;
-
-        // Cloud Sync state (Firebase Realtime Database REST + Polling)
+        let confirmRequiredPassword = null;
+        let importTabUnlocked = false;
         let cloudUrl = '';
         let cloudCenterId = 'pict_cap_2026';
         let cloudSyncTimer = null;
@@ -825,6 +831,18 @@
         }
 
         function switchTab(tabName) {
+            if (tabName === 'import' && !importTabUnlocked) {
+                showConfirm(
+                    'Admin Access Required',
+                    'Please enter the admin password to open the Import / Export & Cloud Sync menu.',
+                    () => {
+                        importTabUnlocked = true;
+                        switchTab('import');
+                    },
+                    RESET_ADMIN_PASSWORD
+                );
+                return;
+            }
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
             const target = document.getElementById(`tab-${tabName}`);
             if (target) target.classList.remove('hidden');
@@ -845,12 +863,29 @@
                 document.getElementById('confirm-modal').classList.add('hidden');
                 document.getElementById('confirm-modal').classList.remove('flex');
                 confirmCallback = null;
+                confirmRequiredPassword = null;
             });
             document.getElementById('confirm-ok')?.addEventListener('click', () => {
+                if (confirmRequiredPassword !== null) {
+                    const pwdInput = document.getElementById('confirm-password-input');
+                    const pwdErr = document.getElementById('confirm-password-error');
+                    if ((pwdInput?.value || '') !== confirmRequiredPassword) {
+                        if (pwdErr) pwdErr.classList.remove('hidden');
+                        pwdInput?.focus();
+                        return;
+                    }
+                }
                 if (typeof confirmCallback === 'function') confirmCallback();
                 document.getElementById('confirm-modal').classList.add('hidden');
                 document.getElementById('confirm-modal').classList.remove('flex');
                 confirmCallback = null;
+                confirmRequiredPassword = null;
+            });
+            document.getElementById('confirm-password-input')?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    document.getElementById('confirm-ok')?.click();
+                }
             });
             document.getElementById('remarks-cancel')?.addEventListener('click', closeRemarksModal);
             document.getElementById('remarks-confirm')?.addEventListener('click', () => {
@@ -861,10 +896,24 @@
             });
         }
 
-        function showConfirm(title, message, onConfirm) {
+        function showConfirm(title, message, onConfirm, requiredPassword = null) {
             document.getElementById('confirm-title').textContent = title;
             document.getElementById('confirm-message').textContent = message;
             confirmCallback = onConfirm;
+            confirmRequiredPassword = requiredPassword;
+
+            const pwdWrap = document.getElementById('confirm-password-wrapper');
+            const pwdInput = document.getElementById('confirm-password-input');
+            const pwdErr = document.getElementById('confirm-password-error');
+            if (requiredPassword !== null) {
+                if (pwdWrap) pwdWrap.classList.remove('hidden');
+                if (pwdInput) pwdInput.value = '';
+                if (pwdErr) pwdErr.classList.add('hidden');
+                setTimeout(() => pwdInput?.focus(), 60);
+            } else {
+                if (pwdWrap) pwdWrap.classList.add('hidden');
+            }
+
             const modal = document.getElementById('confirm-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -1405,7 +1454,7 @@
                 examDisplay.classList.toggle('hidden', !examName);
             }
 
-            document.getElementById('sheet-emp-code').textContent = first ? first.empCode : '____________';
+            document.getElementById('sheet-emp-code').textContent = '____________';
             document.getElementById('sheet-examiner-name').textContent = first ? first.evaluatorName : '______________________';
             document.getElementById('sheet-branch').textContent = first ? `${first.className} (${first.branch})` : '________________';
             document.getElementById('sheet-subject').textContent = first ? first.subject : '______________________';
@@ -1445,7 +1494,7 @@
             const first = assignedBundles[0] || list[0];
             const examName = getExamName();
             const aoa = [
-                ["SCTR's Pune Institute of Computer Technology, Pune -43", '', '', '', '', '', '', `Examiner Code: ${first.empCode}`],
+                ["SCTR's Pune Institute of Computer Technology, Pune -43", '', '', '', '', '', '', 'Examiner Code: ____________'],
                 ['Central Assessment Program'],
                 ...(examName ? [[examName]] : []),
                 ["EXAMINER'S ISSUE SHEET"],
@@ -1486,7 +1535,7 @@
                 const first = assignedBundles[0] || list[0];
                 const examName = getExamName();
                 const aoa = [
-                    ["SCTR's Pune Institute of Computer Technology, Pune -43", '', '', '', '', '', '', `Examiner Code: ${first.empCode}`],
+                    ["SCTR's Pune Institute of Computer Technology, Pune -43", '', '', '', '', '', '', 'Examiner Code: ____________'],
                     ['Central Assessment Program'],
                     ...(examName ? [[examName]] : []),
                     ["EXAMINER'S ISSUE SHEET"],
@@ -1561,7 +1610,7 @@
                     : '';
                 const examName = getExamName();
                 pages.push(`<div style="font-family:'Times New Roman',serif;color:#000;padding:24px 32px;${pageBreak}">
-                    <div style="text-align:right;font-size:12px;font-weight:bold;margin-bottom:4px;">Examiner Code: <span style="text-decoration:underline;">${escapeHtml(first.empCode)}</span></div>
+                    <div style="text-align:right;font-size:12px;font-weight:bold;margin-bottom:4px;">Examiner Code: <span style="text-decoration:underline;">____________</span></div>
                     <div style="text-align:center;margin-bottom:14px;">
                         <div style="font-size:12px;">SCTR's Pune Institute of Computer Technology, Pune -43</div>
                         <div style="font-size:18px;font-weight:bold;margin:2px 0;">Central Assessment Program</div>
@@ -1740,10 +1789,10 @@
                         const name = getVal(row, ['Evaluator Name', 'Name of the examiner', 'Examiner Name', 'Name', 'Evaluator', 'Staff Name']);
                         if (!name) return;
                         const empCode = getVal(row, ['Employee Code', 'Emp Code', 'Examiner Code', 'Code']) || `EMP${String(autoEmp++).padStart(3, '0')}`;
-                        const rawB = getVal(row, ['Assigned Bundle Numbers', 'Bundle Numbers', 'Bundle Number', 'Bundle No', 'Bundle #', 'Bundles']) || '1';
-                        const list = /^\d+$/.test(rawB) && parseInt(rawB, 10) <= 50
-                            ? Array.from({ length: parseInt(rawB, 10) }, () => `BDL-${autoBdl++}`)
-                            : rawB.split(/[,;|]+/).map(s => s.trim()).filter(Boolean);
+                        const rawB = getVal(row, ['Assigned Bundle Numbers', 'Bundle Numbers', 'Bundle Number', 'Bundle No', 'Bundle #', 'Bundles']);
+                        const list = rawB
+                            ? rawB.split(/[,;|]+/).map(s => s.trim()).filter(Boolean)
+                            : [`BDL-${autoBdl++}`];
                         const remark = normalizeRemarkLocal(getVal(row, ['Remark', 'Remarks', 'Remark if any', 'Status']), 'Pending');
                         const subject = getVal(row, ['Subject Name', 'Subject']) || 'General';
                         const branch = getVal(row, ['Branch', 'Department', 'Dept']) || 'Engineering';
@@ -1808,15 +1857,20 @@
         }
 
         function promptClearData() {
-            showConfirm('Clear All Data?', 'Delete all saved evaluators and bundles?', () => {
-                records = []; activityLogs = []; transactionHistory = [];
-                localStorage.removeItem(STORAGE_KEY_RECORDS);
-                localStorage.removeItem(STORAGE_KEY_LOGS);
-                localStorage.removeItem(STORAGE_KEY_HISTORY);
-                if (cloudUrl) pushLocalToCloud(false);
-                refreshAllViews();
-                showToast('Data Cleared', 'All data has been reset.', 'info');
-            });
+            showConfirm(
+                'Clear All Data?',
+                'This will delete all saved evaluators, bundles, and transaction history (including synced cloud data). Enter the admin password to continue.',
+                () => {
+                    records = []; activityLogs = []; transactionHistory = [];
+                    localStorage.removeItem(STORAGE_KEY_RECORDS);
+                    localStorage.removeItem(STORAGE_KEY_LOGS);
+                    localStorage.removeItem(STORAGE_KEY_HISTORY);
+                    if (cloudUrl) pushLocalToCloud(false);
+                    refreshAllViews();
+                    showToast('Data Cleared', 'All data has been reset.', 'info');
+                },
+                RESET_ADMIN_PASSWORD
+            );
         }
 
         function bootApp() {
