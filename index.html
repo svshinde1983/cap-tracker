@@ -990,6 +990,232 @@
             }
         }
 
+        function toggleBackdateMode(enabled) {
+            backdateMode = !!enabled;
+            try {
+                localStorage.setItem(STORAGE_KEY_BACKDATE_MODE, backdateMode ? '1' : '0');
+            } catch (e) {}
+            applyBackdateUI();
+            if (cloudUrl) pushLocalToCloud(false);
+            showToast(
+                backdateMode ? 'Backdate Mode Enabled' : 'Backdate Mode Disabled',
+                backdateMode ? 'You can now select previous dates & times for Issue OUT and Return IN (synced to all devices).' : 'Entries will use the current live date & time (synced to all devices).',
+                backdateMode ? 'warning' : 'info'
+            );
+        }
+
+        function getSelectedIsoTime(inputId) {
+            if (!backdateMode) return new Date().toISOString();
+            const raw = (document.getElementById(inputId)?.value || '').trim();
+            if (!raw) return new Date().toISOString();
+            const d = new Date(raw);
+            return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+        }
+
+        function formatDateTime(iso) {
+            if (!iso) return '—';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleString('en-IN', {
+                day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true
+            });
+        }
+
+        function calcDuration(issueIso, returnIso) {
+            if (!issueIso) return '—';
+            const start = new Date(issueIso).getTime();
+            const end = returnIso ? new Date(returnIso).getTime() : Date.now();
+            if (isNaN(start) || isNaN(end) || end < start) return '—';
+            const mins = Math.floor((end - start) / 60000);
+            const hrs = Math.floor(mins / 60);
+            const days = Math.floor(hrs / 24);
+            if (days > 0) return `${days}d ${hrs % 24}h`;
+            if (hrs > 0) return `${hrs}h ${mins % 60}m`;
+            return `${mins}m`;
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(title, message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                warning: 'bg-amber-500 text-white border-amber-600',
+                error: 'bg-rose-600 text-white border-rose-700',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto toast-animate rounded-xl border shadow-lg p-3.5 text-sm ${colors[type] || colors.info}`;
+            el.innerHTML = `<div class="font-bold">${escapeHtml(title)}</div><div class="text-xs opacity-95 mt-0.5">${escapeHtml(message)}</div>`;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function initTabs() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+        }
+
+        function switchTab(tabName) {
+            if (tabName === 'import' && !importTabUnlocked) {
+                showConfirm(
+                    'Admin Access Required',
+                    'Please enter the admin password to open the Import / Export & Cloud Sync menu.',
+                    () => {
+                        importTabUnlocked = true;
+                        switchTab('import');
+                    },
+                    RESET_ADMIN_PASSWORD
+                );
+                return;
+            }
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                const active = b.dataset.tab === tabName;
+                b.classList.toggle('border-indigo-400', active);
+                b.classList.toggle('text-white', active);
+                b.classList.toggle('font-semibold', active);
+                b.classList.toggle('border-transparent', !active);
+                b.classList.toggle('text-slate-400', !active);
+                b.classList.toggle('font-medium', !active);
+            });
+            if (tabName === 'scanner') setTimeout(() => document.getElementById('scan-input')?.focus(), 80);
+        }
+
+        function initModals() {
+            document.getElementById('confirm-cancel')?.addEventListener('click', () => {
+                document.getElementById('confirm-modal').classList.add('hidden');
+                document.getElementById('confirm-modal').classList.remove('flex');
+                confirmCallback = null;
+                confirmRequiredPassword = null;
+            });
+            document.getElementById('confirm-ok')?.addEventListener('click', () => {
+                if (confirmRequiredPassword !== null) {
+                    const pwdInput = document.getElementById('confirm-password-input');
+                    const pwdErr = document.getElementById('confirm-password-error');
+                    if ((pwdInput?.value || '') !== confirmRequiredPassword) {
+                        if (pwdErr) pwdErr.classList.remove('hidden');
+                        pwdInput?.focus();
+                        return;
+                    }
+                }
+                if (typeof confirmCallback === 'function') confirmCallback();
+                document.getElementById('confirm-modal').classList.add('hidden');
+                document.getElementById('confirm-modal').classList.remove('flex');
+                confirmCallback = null;
+                confirmRequiredPassword = null;
+            });
+            document.getElementById('confirm-password-input')?.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    document.getElementById('confirm-ok')?.click();
+                }
+            });
+            document.getElementById('remarks-cancel')?.addEventListener('click', closeRemarksModal);
+            document.getElementById('remarks-confirm')?.addEventListener('click', () => {
+                if (activeRemarksId) {
+                    const customIso = getSelectedIsoTime('remarks-datetime-input');
+                    const returnSign = signatureMode ? getCanvasDataUrl('remarks-sign-canvas') : '';
+                    returnBundle(activeRemarksId, document.getElementById('remarks-input').value.trim(), document.getElementById('remarks-select').value, customIso, returnSign);
+                }
+                closeRemarksModal();
+            });
+            document.getElementById('issue-sign-cancel')?.addEventListener('click', closeIssueSignModal);
+            document.getElementById('issue-sign-confirm')?.addEventListener('click', () => {
+                if (activeIssueSignId) {
+                    const sigData = getCanvasDataUrl('issue-sign-canvas');
+                    performIssueBundle(activeIssueSignId, sigData);
+                }
+                closeIssueSignModal();
+            });
+            setupSignatureCanvas('issue-sign-canvas');
+            setupSignatureCanvas('remarks-sign-canvas');
+        }
+
+        function showConfirm(title, message, onConfirm, requiredPassword = null) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            confirmRequiredPassword = requiredPassword;
+
+            const pwdWrap = document.getElementById('confirm-password-wrapper');
+            const pwdInput = document.getElementById('confirm-password-input');
+            const pwdErr = document.getElementById('confirm-password-error');
+            if (requiredPassword !== null) {
+                if (pwdWrap) pwdWrap.classList.remove('hidden');
+                if (pwdInput) pwdInput.value = '';
+                if (pwdErr) pwdErr.classList.add('hidden');
+                setTimeout(() => pwdInput?.focus(), 60);
+            } else {
+                if (pwdWrap) pwdWrap.classList.add('hidden');
+            }
+
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openIssueSignModal(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            activeIssueSignId = id;
+            document.getElementById('issue-sign-bundle-info').textContent = `Bundle ${rec.bundleNo} — ${rec.evaluatorName} (${rec.empCode})`;
+            clearCanvas('issue-sign-canvas');
+            const modal = document.getElementById('issue-sign-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeIssueSignModal() {
+            activeIssueSignId = null;
+            const modal = document.getElementById('issue-sign-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openRemarksModal(id, prefillNote = null) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            activeRemarksId = id;
+            document.getElementById('remarks-bundle-info').textContent = `Bundle ${rec.bundleNo} — ${rec.evaluatorName} (${rec.empCode})`;
+            document.getElementById('remarks-select').value = rec.remark === 'Pending' ? 'Pending' : 'Completed';
+            document.getElementById('remarks-input').value = prefillNote !== null ? prefillNote : (rec.remarks || '');
+            clearCanvas('remarks-sign-canvas');
+            const dtInput = document.getElementById('remarks-datetime-input');
+            if (dtInput && backdateMode) {
+                const scanDt = (document.getElementById('scan-datetime-input')?.value || '').trim();
+                dtInput.value = scanDt || toDateTimeLocalValue(new Date());
+            }
+            const modal = document.getElementById('remarks-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('remarks-select')?.focus(), 60);
+        }
+
+        function closeRemarksModal() {
+            activeRemarksId = null;
+            const modal = document.getElementById('remarks-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(activityLogs.slice(0, 50)));
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(transactionHistory));
+            } catch (e) {}
+            if (cloudUrl) {
+                pushLocalToCloud(false);
+            }
+        }
+
         function loadFromStorage() {
             try {
                 records = JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS) || '[]');
