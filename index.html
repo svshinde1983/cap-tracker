@@ -719,7 +719,8 @@
                 records,
                 activityLogs: activityLogs.slice(0, 50),
                 transactionHistory,
-                examName: getExamName()
+                examName: getExamName(),
+                backdateMode
             };
             try {
                 const res = await fetch(endpoint, {
@@ -763,6 +764,11 @@
                         const examInput = document.getElementById('sheet-exam-name-input');
                         if (examInput) examInput.value = data.examName;
                         try { localStorage.setItem(STORAGE_KEY_EXAM_NAME, data.examName); } catch (e) {}
+                    }
+                    if (typeof data.backdateMode === 'boolean' && data.backdateMode !== backdateMode) {
+                        backdateMode = data.backdateMode;
+                        try { localStorage.setItem(STORAGE_KEY_BACKDATE_MODE, backdateMode ? '1' : '0'); } catch (e) {}
+                        applyBackdateUI();
                     }
                     try {
                         localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
@@ -828,9 +834,10 @@
                 localStorage.setItem(STORAGE_KEY_BACKDATE_MODE, backdateMode ? '1' : '0');
             } catch (e) {}
             applyBackdateUI();
+            if (cloudUrl) pushLocalToCloud(false);
             showToast(
                 backdateMode ? 'Backdate Mode Enabled' : 'Backdate Mode Disabled',
-                backdateMode ? 'You can now select previous dates & times for Issue OUT and Return IN.' : 'Entries will use the current live date & time.',
+                backdateMode ? 'You can now select previous dates & times for Issue OUT and Return IN (synced to all devices).' : 'Entries will use the current live date & time (synced to all devices).',
                 backdateMode ? 'warning' : 'info'
             );
         }
