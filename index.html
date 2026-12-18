@@ -1005,21 +1005,42 @@
             const reader = new FileReader();
             reader.onload = ev => {
                 const wb = XLSX.read(ev.target.result, { type: 'array' });
-                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+
+                const pick = (row, aliases) => {
+                    const normalized = {};
+                    Object.keys(row).forEach(k => {
+                        normalized[String(k).toLowerCase().replace(/[^a-z0-9]/g, '')] = row[k];
+                    });
+                    for (const alias of aliases) {
+                        const key = alias.toLowerCase().replace(/[^a-z0-9]/g, '');
+                        if (normalized[key] !== undefined && String(normalized[key]).trim() !== '') {
+                            return String(normalized[key]).trim();
+                        }
+                    }
+                    return '';
+                };
+
                 records = rows.map(row => ({
-                    empCode: String(row['Employee Code'] || row['Emp Code'] || '').trim(),
-                    evaluatorName: String(row['Evaluator Name'] || row['Name'] || '').trim(),
-                    mobile: String(row['Mobile Number'] || row['Mobile'] || row['Phone'] || row['Contact'] || row['WhatsApp'] || '').trim(),
-                    subject: String(row['Subject'] || row['Subject Name'] || '').trim(),
-                    branch: String(row['Branch'] || '').trim(),
-                    className: String(row['Class'] || '').trim(),
-                    bundleNo: String(row['Bundle Number'] || row['Bundle #'] || '').trim(),
+                    empCode: pick(row, ['Employee Code', 'Emp Code', 'Emp. Code', 'EmpID', 'Emp ID', 'Code', 'ID']),
+                    evaluatorName: pick(row, ['Evaluator Name', 'Examiner Name', 'Staff Name', 'Faculty Name', 'Name', 'Evaluator', 'Examiner']),
+                    mobile: pick(row, ['Mobile Number', 'Mobile No', 'Mobile', 'Phone Number', 'Phone', 'Contact Number', 'Contact', 'WhatsApp', 'WhatsApp Number']),
+                    subject: pick(row, ['Subject Name', 'Subject', 'Sub Name', 'Sub']),
+                    branch: pick(row, ['Branch', 'Department', 'Dept']),
+                    className: pick(row, ['Class', 'Year', 'Course', 'Sem', 'Semester']),
+                    bundleNo: pick(row, ['Bundle Number', 'Bundle No', 'Bundle #', 'BundleNo', 'Bundle ID', 'Bundle']),
                     status: 'Pending',
                     remark: 'Pending'
                 })).filter(r => r.empCode && r.bundleNo);
+
                 pushToCloud();
                 refreshAllViews();
-                showToast('Uploaded', `Imported ${records.length} records and synced to cloud.`, 'success');
+                if (records.length > 0) {
+                    showToast('Uploaded', `Imported ${records.length} records and synced to cloud.`, 'success');
+                } else {
+                    showToast('0 Records Imported', 'Check that your Excel/CSV has Employee Code and Bundle Number columns.', 'warning');
+                }
+                e.target.value = '';
             };
             reader.readAsArrayBuffer(file);
         }
