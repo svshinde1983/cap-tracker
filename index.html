@@ -186,6 +186,7 @@
                 <button data-tab="dashboard" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-400 text-white transition">Dashboard &amp; Live Table</button>
                 <button data-tab="scanner" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Scan / Entry Desk</button>
                 <button data-tab="evaluators" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Evaluator Summary</button>
+                <button data-tab="editdata" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Edit Data</button>
                 <button data-tab="reports" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Reports</button>
                 <button data-tab="import" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Import / Export</button>
             </nav>
@@ -243,77 +244,57 @@
                         </select>
                     </div>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <div class="overflow-x-hidden">
+                    <table class="w-full table-fixed text-left border-collapse text-xs leading-snug">
+                        <thead class="bg-slate-50 text-slate-600 text-[10px] uppercase tracking-tight border-b border-slate-200">
                             <tr>
-                                <th class="py-3 px-4 font-semibold">Emp Code</th>
-                                <th class="py-3 px-4 font-semibold">Evaluator Name</th>
-                                <th class="py-3 px-4 font-semibold">Subject</th>
-                                <th class="py-3 px-4 font-semibold">Branch / Class</th>
-                                <th class="py-3 px-4 font-semibold">Bundle #</th>
-                                <th class="py-3 px-4 font-semibold">Status</th>
-                                <th class="py-3 px-4 font-semibold">Remark</th>
-                                <th class="py-3 px-4 font-semibold">Issue Time</th>
-                                <th class="py-3 px-4 font-semibold">Return Time</th>
-                                <th class="py-3 px-4 font-semibold">Duration</th>
-                                <th class="py-3 px-4 font-semibold text-right">Action</th>
+                                <th class="py-2 px-1 font-semibold w-[6%]">Emp</th>
+                                <th class="py-2 px-1 font-semibold w-[13%]">Evaluator</th>
+                                <th class="py-2 px-1 font-semibold w-[9%]">Mobile</th>
+                                <th class="py-2 px-1 font-semibold w-[8%]">Sub Code</th>
+                                <th class="py-2 px-1 font-semibold w-[12%]">Subject</th>
+                                <th class="py-2 px-1 font-semibold w-[9%]">Br / Cls</th>
+                                <th class="py-2 px-1 font-semibold w-[6%]">Bdl</th>
+                                <th class="py-2 px-1 font-semibold w-[5%]">Sts</th>
+                                <th class="py-2 px-1 font-semibold w-[7%]">Rmk</th>
+                                <th class="py-2 px-1 font-semibold w-[8%]">Out</th>
+                                <th class="py-2 px-1 font-semibold w-[8%]">In</th>
+                                <th class="py-2 px-1 font-semibold w-[5%]">Dur</th>
+                                <th class="py-2 px-1 font-semibold text-right w-[4%]">Act</th>
                             </tr>
                         </thead>
                         <tbody id="master-table-body" class="divide-y divide-slate-100"></tbody>
                     </table>
                 </div>
-                <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex justify-between">
-                    <span id="table-count-label">Showing 0 records</span>
+                <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex items-center justify-between">
+                    <span id="table-count-label">Showing 0 of 0 records</span>
                     <span id="save-mode-label">Auto-saved locally</span>
                 </div>
             </div>
         </section>
 
-        <!-- TAB 2: SCANNER -->
+        <!-- TAB 2: SCAN / ENTRY DESK -->
         <section id="tab-scanner" class="tab-panel hidden space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-                    <h2 class="text-lg font-bold text-slate-900 mb-1">Quick Scan / Employee Code Entry Desk</h2>
-                    <p class="text-sm text-slate-500 mb-4">Scan a Barcode/QR or type an Employee Code or Bundle # and press Enter.</p>
-                    <form id="scan-form" onsubmit="handleScanSubmit(event)" class="space-y-4">
-                        <div class="flex flex-col sm:flex-row gap-3">
-                            <input type="text" id="scan-input" autocomplete="off" placeholder="Scan Barcode or type EMP001 / 1 / 2..." class="flex-1 px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm font-semibold">
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <h2 class="text-lg font-bold text-slate-900">Scan / Entry Desk</h2>
+                    <form onsubmit="handleScanSubmit(event)" class="space-y-3">
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="text" id="scan-input" autocomplete="off" placeholder="Scan or type Emp Code, Evaluator Name, or Bundle #..." class="flex-1 px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 outline-none text-sm font-semibold">
                             <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-sm">Find / Scan</button>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                            <div>
-                                <label for="scan-remark-select" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Remark</label>
-                                <select id="scan-remark-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium outline-none">
-                                    <option value="AUTO">Auto (Pending/Completed)</option>
-                                    <option value="Pending">Pending</option>
-                                    <option value="Completed">Completed</option>
-                                </select>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <input type="text" id="scan-remarks" placeholder="Optional note (e.g. All OK)..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                            <div id="scan-backdate-wrapper" class="hidden">
+                                <input type="datetime-local" id="scan-datetime-input" class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50/40 text-sm outline-none">
                             </div>
-                            <div class="sm:col-span-2">
-                                <label for="scan-remarks" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Optional Note</label>
-                                <input type="text" id="scan-remarks" placeholder="e.g., All scripts verified..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
-                            </div>
-                        </div>
-                        <div id="scan-backdate-wrapper" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div>
-                                <p class="text-xs font-bold text-amber-800 uppercase tracking-wider">Previous Date / Backdate Entry Mode is ON</p>
-                                <p class="text-xs text-amber-700">Pick a date &amp; time below for Issue (OUT) or Return (IN). Leave blank for current time.</p>
-                            </div>
-                            <input type="datetime-local" id="scan-datetime-input" class="px-3 py-2 rounded-xl border border-amber-300 bg-white text-sm font-medium outline-none focus:border-amber-500">
                         </div>
                     </form>
-                    <div id="scan-results" class="mt-6 space-y-3">
-                        <div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-sm text-slate-500">
-                            Scan a barcode or enter <strong>EMP001</strong> / bundle number to issue or return.
-                        </div>
-                    </div>
+                    <div id="scan-results" class="space-y-3 pt-2"></div>
                 </div>
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-                    <h3 class="text-base font-bold text-slate-900 mb-3">Recent Activity</h3>
-                    <div id="activity-log" class="space-y-3 overflow-y-auto max-h-[420px]">
-                        <p class="text-sm text-slate-400 text-center py-8">No activity recorded yet.</p>
-                    </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 h-fit">
+                    <h3 class="text-sm font-bold text-slate-900 mb-3">Recent Activity</h3>
+                    <div id="activity-log" class="space-y-2.5 max-h-[460px] overflow-y-auto"></div>
                 </div>
             </div>
         </section>
@@ -322,31 +303,70 @@
         <section id="tab-evaluators" class="tab-panel hidden space-y-6">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <h2 class="text-lg font-bold text-slate-900">Individual Evaluator Summary</h2>
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Evaluator Summary</h2>
+                        <p class="text-xs text-slate-500">Bundle progress grouped by evaluator.</p>
+                    </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <input type="text" id="eval-search" oninput="renderEvaluatorSummary()" placeholder="Search evaluator..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none sm:w-64">
-                        <button onclick="exportEvaluatorSummaryExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-sm whitespace-nowrap">Export Excel</button>
-                        <button onclick="exportEvaluatorSummaryPDF()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition shadow-sm whitespace-nowrap">Print / PDF</button>
+                        <input type="text" id="eval-search" oninput="renderEvaluatorSummary()" placeholder="Search Emp Code, Name, Sub Code, Subject..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none sm:w-64">
+                        <button onclick="exportEvaluatorSummaryExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Export Excel</button>
+                        <button onclick="exportEvaluatorSummaryPDF()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Print / PDF</button>
                     </div>
                 </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                <div class="overflow-x-hidden">
+                    <table class="w-full table-fixed text-left border-collapse text-xs leading-snug">
+                        <thead class="bg-slate-50 text-slate-600 text-[10px] uppercase tracking-tight border-b border-slate-200">
                             <tr>
-                                <th class="py-3 px-4 font-semibold">Emp Code</th>
-                                <th class="py-3 px-4 font-semibold">Evaluator Name</th>
-                                <th class="py-3 px-4 font-semibold">Subject</th>
-                                <th class="py-3 px-4 font-semibold">Branch / Class</th>
-                                <th class="py-3 px-4 font-semibold text-center">Assigned</th>
-                                <th class="py-3 px-4 font-semibold text-center">Issued</th>
-                                <th class="py-3 px-4 font-semibold text-center">Returned</th>
-                                <th class="py-3 px-4 font-semibold text-center">Pending</th>
-                                <th class="py-3 px-4 font-semibold text-center">Completed</th>
-                                <th class="py-3 px-4 font-semibold">Progress</th>
+                                <th class="py-2 px-1 font-semibold w-[8%]">Emp</th>
+                                <th class="py-2 px-1 font-semibold w-[17%]">Evaluator</th>
+                                <th class="py-2 px-1 font-semibold w-[9%]">Sub Code</th>
+                                <th class="py-2 px-1 font-semibold w-[14%]">Subject</th>
+                                <th class="py-2 px-1 font-semibold w-[12%]">Br / Cls</th>
+                                <th class="py-2 px-1 font-semibold text-center w-[5%]">Asgn</th>
+                                <th class="py-2 px-1 font-semibold text-center w-[5%]">Iss</th>
+                                <th class="py-2 px-1 font-semibold text-center w-[5%]">Ret</th>
+                                <th class="py-2 px-1 font-semibold text-center w-[6%]">Pend</th>
+                                <th class="py-2 px-1 font-semibold text-center w-[6%]">Done</th>
+                                <th class="py-2 px-1 font-semibold w-[13%]">Progress</th>
                             </tr>
                         </thead>
                         <tbody id="evaluator-summary-body" class="divide-y divide-slate-100"></tbody>
                     </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB: EDIT UPLOADED DATA -->
+        <section id="tab-editdata" class="tab-panel hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Edit Uploaded Data</h2>
+                        <p class="text-xs text-slate-500">Edit any uploaded field below. Changes auto-save locally and sync live to Cloud.</p>
+                    </div>
+                    <input type="text" id="edit-data-search" oninput="renderEditDataTable()" placeholder="Search Emp Code, Name, Subject, Bundle #..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none sm:w-72">
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full table-fixed text-left border-collapse text-xs">
+                        <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                            <tr>
+                                <th class="py-3 px-1.5 font-semibold w-[7%]">Emp Code</th>
+                                <th class="py-3 px-1.5 font-semibold w-[22%]">Evaluator Name</th>
+                                <th class="py-3 px-1.5 font-semibold w-[12%]">Mobile</th>
+                                <th class="py-3 px-1.5 font-semibold w-[9%]">Subject Code</th>
+                                <th class="py-3 px-1.5 font-semibold w-[16%]">Subject</th>
+                                <th class="py-3 px-1.5 font-semibold w-[8%]">Branch</th>
+                                <th class="py-3 px-1.5 font-semibold w-[7%]">Class</th>
+                                <th class="py-3 px-1.5 font-semibold w-[7%]">Bundle #</th>
+                                <th class="py-3 px-1.5 font-semibold w-[5%]">Qty</th>
+                                <th class="py-3 px-1.5 font-semibold text-right w-[7%]">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="edit-data-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+                <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500">
+                    <span id="edit-data-count">Showing 0 records</span>
                 </div>
             </div>
         </section>
@@ -671,6 +691,7 @@
         let confirmCallback = null;
         let confirmRequiredPassword = null;
         let importTabUnlocked = false;
+        let editDataTabUnlocked = false;
         let backdateMode = false;
         let signatureMode = false;
         let whatsappMode = false;
@@ -1073,6 +1094,18 @@
                 );
                 return;
             }
+            if (tabName === 'editdata' && !editDataTabUnlocked) {
+                showConfirm(
+                    'Admin Access Required',
+                    'Please enter the admin password to open the Edit Data menu.',
+                    () => {
+                        editDataTabUnlocked = true;
+                        switchTab('editdata');
+                    },
+                    RESET_ADMIN_PASSWORD
+                );
+                return;
+            }
             document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
             const target = document.getElementById(`tab-${tabName}`);
             if (target) target.classList.remove('hidden');
@@ -1283,9 +1316,9 @@
         }
 
         function getStatusBadge(status) {
-            if (status === 'Issued') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Issued (OUT)</span>`;
-            if (status === 'Returned') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Returned (IN)</span>`;
-            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">Pending</span>`;
+            if (status === 'Issued') return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800 whitespace-nowrap">OUT</span>`;
+            if (status === 'Returned') return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-800 whitespace-nowrap">IN</span>`;
+            return `<span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 whitespace-nowrap">Pend</span>`;
         }
 
         function getRemarkBadge(remark) {
@@ -1299,6 +1332,7 @@
             populateSheetExaminerDropdown();
             renderMasterTable();
             renderEvaluatorSummary();
+            renderEditDataTable();
             renderReports();
             renderIssueSheet();
             renderActivityLog();
@@ -1457,12 +1491,12 @@
                 if (fBranch !== 'ALL' && r.branch !== fBranch) return false;
                 if (fClass !== 'ALL' && r.className !== fClass) return false;
                 if (!search) return true;
-                return `${r.empCode} ${r.evaluatorName} ${r.subject} ${r.branch} ${r.className} ${r.bundleNo}`.toLowerCase().includes(search);
+                return `${r.empCode} ${r.evaluatorName} ${r.subjectCode || ''} ${r.subject} ${r.branch} ${r.className} ${r.bundleNo}`.toLowerCase().includes(search);
             });
 
             document.getElementById('table-count-label').textContent = `Showing ${filtered.length} of ${records.length} records`;
             if (!filtered.length) {
-                tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">No matching records found.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-slate-400">No matching records found.</td></tr>`;
                 return;
             }
 
@@ -1470,25 +1504,27 @@
                 const isCompleted = r.status === 'Returned' && r.remark === 'Completed';
                 const blocked = isCompleted || (r.status !== 'Issued' && !!getActiveUncompletedBundle(r.empCode, r.id));
                 const actionBtn = r.status === 'Issued'
-                    ? `<button onclick="openRemarksModal('${r.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Return IN</button>`
-                    : `<button onclick="issueBundle('${r.id}')" ${blocked ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg ${blocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'} text-xs font-semibold transition">${isCompleted ? 'Completed' : (r.status === 'Returned' ? 'Re-Issue' : 'Issue OUT')}</button>`;
+                    ? `<button onclick="openRemarksModal('${r.id}')" class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition whitespace-nowrap">IN</button>`
+                    : `<button onclick="issueBundle('${r.id}')" ${blocked ? 'disabled' : ''} class="px-1.5 py-0.5 rounded ${blocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'} text-[10px] font-semibold transition whitespace-nowrap">${isCompleted ? 'Done' : (r.status === 'Returned' ? 'Re' : 'OUT')}</button>`;
                 return `<tr class="hover:bg-slate-50 transition">
-                    <td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(r.empCode)}</td>
-                    <td class="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(r.evaluatorName)}</td>
-                    <td class="py-3 px-4 text-slate-700">${escapeHtml(r.subject)}</td>
-                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${escapeHtml(r.branch)} / ${escapeHtml(r.className)}</td>
-                    <td class="py-3 px-4 font-mono text-xs font-bold text-slate-900">${escapeHtml(r.bundleNo)}</td>
-                    <td class="py-3 px-4 whitespace-nowrap">${getStatusBadge(r.status)}</td>
-                    <td class="py-3 px-4 whitespace-nowrap">
-                        <select onchange="updateRemark('${r.id}', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold bg-white outline-none">
-                            <option value="Pending" ${r.remark === 'Pending' ? 'selected' : ''}>Pending</option>
-                            <option value="Completed" ${r.remark === 'Completed' ? 'selected' : ''}>Completed</option>
+                    <td class="py-1.5 px-1 font-mono text-[11px] font-semibold text-indigo-700 break-words">${escapeHtml(r.empCode)}</td>
+                    <td class="py-1.5 px-1 font-medium text-slate-900 break-words">${escapeHtml(r.evaluatorName)}</td>
+                    <td class="py-1.5 px-1 text-[10px] font-mono text-slate-600 break-all">${escapeHtml(r.mobile || '—')}</td>
+                    <td class="py-1.5 px-1 font-mono text-[10px] font-semibold text-indigo-800 break-words">${escapeHtml(r.subjectCode || r.subject_code || r['Subject Code'] || '—')}</td>
+                    <td class="py-1.5 px-1 text-slate-700 break-words">${escapeHtml(r.subject)}</td>
+                    <td class="py-1.5 px-1 text-slate-600 break-words">${escapeHtml(r.branch)}/${escapeHtml(r.className)}</td>
+                    <td class="py-1.5 px-1 font-mono text-[11px] font-bold text-slate-900 break-words">${escapeHtml(r.bundleNo)}</td>
+                    <td class="py-1.5 px-1">${getStatusBadge(r.status)}</td>
+                    <td class="py-1.5 px-1">
+                        <select onchange="updateRemark('${r.id}', this.value)" class="w-full px-0.5 py-0.5 rounded border border-slate-300 text-[10px] font-semibold bg-white outline-none">
+                            <option value="Pending" ${r.remark === 'Pending' ? 'selected' : ''}>Pend</option>
+                            <option value="Completed" ${r.remark === 'Completed' ? 'selected' : ''}>Done</option>
                         </select>
                     </td>
-                    <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${formatDateTime(r.issueTime)}</td>
-                    <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${formatDateTime(r.returnTime)}</td>
-                    <td class="py-3 px-4 text-xs font-medium text-slate-700 whitespace-nowrap">${calcDuration(r.issueTime, r.returnTime)}</td>
-                    <td class="py-3 px-4 text-right whitespace-nowrap">${actionBtn}</td>
+                    <td class="py-1.5 px-1 text-[10px] text-slate-600 break-words">${formatDateTime(r.issueTime)}</td>
+                    <td class="py-1.5 px-1 text-[10px] text-slate-600 break-words">${formatDateTime(r.returnTime)}</td>
+                    <td class="py-1.5 px-1 text-[10px] font-medium text-slate-700 break-words">${calcDuration(r.issueTime, r.returnTime)}</td>
+                    <td class="py-1.5 px-1 text-right">${actionBtn}</td>
                 </tr>`;
             }).join('');
         }
@@ -1567,6 +1603,8 @@
                     map.set(r.empCode, {
                         empCode: r.empCode,
                         evaluatorName: r.evaluatorName,
+                        mobile: r.mobile || '',
+                        subjectCode: r.subjectCode || r.subject_code || r['Subject Code'] || '',
                         subject: r.subject,
                         branch: r.branch,
                         className: r.className,
@@ -1578,13 +1616,33 @@
                     });
                 }
                 const e = map.get(r.empCode);
+                if (!e.mobile && r.mobile) e.mobile = r.mobile;
+                if (!e.subjectCode && (r.subjectCode || r.subject_code || r['Subject Code'])) {
+                    e.subjectCode = r.subjectCode || r.subject_code || r['Subject Code'];
+                }
                 e.assigned++;
                 if (r.status === 'Issued') e.issued++;
                 if (r.status === 'Returned') e.returned++;
                 if (r.status === 'Pending') e.pending++;
                 if (r.remark === 'Completed') e.completed++;
             });
-            return [...map.values()].filter(e => !search || `${e.empCode} ${e.evaluatorName} ${e.subject}`.toLowerCase().includes(search));
+            return [...map.values()].filter(e => !search || `${e.empCode} ${e.evaluatorName} ${e.subjectCode} ${e.subject} ${e.mobile}`.toLowerCase().includes(search));
+        }
+
+        function updateEvaluatorMobile(empCode, newMobile) {
+            const cleaned = String(newMobile || '').trim();
+            let updated = 0;
+            records.forEach(r => {
+                if (r.empCode === empCode) {
+                    r.mobile = cleaned;
+                    updated++;
+                }
+            });
+            if (updated > 0) {
+                saveToStorage();
+                refreshAllViews();
+                showToast('Mobile Updated', `Saved mobile number for ${empCode} (${updated} bundle(s) updated & synced).`, 'success');
+            }
         }
 
         function renderEvaluatorSummary() {
@@ -1592,22 +1650,81 @@
             if (!tbody) return;
             const list = getEvaluatorSummaryList();
             if (!list.length) {
-                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">No evaluators found.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">No evaluators found.</td></tr>`;
                 return;
             }
             tbody.innerHTML = list.map(e => {
                 const pct = e.assigned ? Math.round((e.completed / e.assigned) * 100) : 0;
                 return `<tr class="hover:bg-slate-50 transition">
-                    <td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(e.empCode)}</td>
-                    <td class="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(e.evaluatorName)}</td>
-                    <td class="py-3 px-4 text-slate-700">${escapeHtml(e.subject)}</td>
-                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${escapeHtml(e.branch)} / ${escapeHtml(e.className)}</td>
-                    <td class="py-3 px-4 text-center font-bold">${e.assigned}</td>
-                    <td class="py-3 px-4 text-center text-amber-600 font-semibold">${e.issued}</td>
-                    <td class="py-3 px-4 text-center text-emerald-600 font-semibold">${e.returned}</td>
-                    <td class="py-3 px-4 text-center text-slate-600 font-semibold">${e.pending}</td>
-                    <td class="py-3 px-4 text-center text-emerald-700 font-bold">${e.completed}</td>
-                    <td class="py-3 px-4 w-36"><div class="flex items-center gap-2"><div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div><span class="text-xs font-semibold text-slate-600 w-9 text-right">${pct}%</span></div></td>
+                    <td class="py-1.5 px-1 font-mono text-[11px] font-semibold text-indigo-700 break-words">${escapeHtml(e.empCode)}</td>
+                    <td class="py-1.5 px-1 font-medium text-slate-900 break-words">${escapeHtml(e.evaluatorName)}</td>
+                    <td class="py-1.5 px-1 font-mono text-[10px] font-semibold text-indigo-800 break-words">${escapeHtml(e.subjectCode || '—')}</td>
+                    <td class="py-1.5 px-1 text-slate-700 break-words">${escapeHtml(e.subject)}</td>
+                    <td class="py-1.5 px-1 text-slate-600 break-words">${escapeHtml(e.branch)}/${escapeHtml(e.className)}</td>
+                    <td class="py-1.5 px-1 text-center font-bold">${e.assigned}</td>
+                    <td class="py-1.5 px-1 text-center text-amber-600 font-semibold">${e.issued}</td>
+                    <td class="py-1.5 px-1 text-center text-emerald-600 font-semibold">${e.returned}</td>
+                    <td class="py-1.5 px-1 text-center text-slate-600 font-semibold">${e.pending}</td>
+                    <td class="py-1.5 px-1 text-center text-emerald-700 font-bold">${e.completed}</td>
+                    <td class="py-1.5 px-1"><div class="flex items-center gap-1"><div class="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div><span class="text-[10px] font-semibold text-slate-600 w-7 text-right">${pct}%</span></div></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function updateRecordField(id, field, value) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            const cleaned = field === 'qty' ? (parseInt(value, 10) || 0) : String(value || '').trim();
+            rec[field] = cleaned;
+            saveToStorage();
+            refreshAllViews();
+            showToast('Record Updated', `Updated ${field} for bundle ${rec.bundleNo}.`, 'success');
+        }
+
+        function deleteRecordById(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            showConfirm(
+                'Delete Record?',
+                `Remove bundle ${rec.bundleNo} (${rec.evaluatorName})?`,
+                () => {
+                    records = records.filter(r => r.id !== id);
+                    saveToStorage();
+                    refreshAllViews();
+                    showToast('Deleted', `Removed bundle ${rec.bundleNo}.`, 'info');
+                }
+            );
+        }
+
+        function renderEditDataTable() {
+            const tbody = document.getElementById('edit-data-body');
+            if (!tbody) return;
+            const q = (document.getElementById('edit-data-search')?.value || '').trim().toLowerCase();
+            const filtered = records.filter(r =>
+                !q || `${r.empCode} ${r.evaluatorName} ${r.mobile || ''} ${r.subjectCode || ''} ${r.subject} ${r.branch} ${r.className} ${r.bundleNo}`.toLowerCase().includes(q)
+            );
+            const countEl = document.getElementById('edit-data-count');
+            if (countEl) countEl.textContent = `Showing ${filtered.length} of ${records.length} records`;
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">No records found.</td></tr>`;
+                return;
+            }
+            const inpClass = 'w-full px-1.5 py-1 rounded-lg border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none bg-white text-xs';
+            tbody.innerHTML = filtered.map(r => {
+                const safeId = escapeHtml(r.id).replace(/'/g, "\\'");
+                return `<tr class="hover:bg-slate-50">
+                    <td class="py-1.5 px-1"><input type="text" value="${escapeHtml(r.empCode)}" onchange="updateRecordField('${safeId}', 'empCode', this.value)" class="${inpClass} font-mono"></td>
+                    <td class="py-1.5 px-1"><input type="text" value="${escapeHtml(r.evaluatorName)}" onchange="updateRecordField('${safeId}', 'evaluatorName', this.value)" class="${inpClass}"></td>
+                    <td class="py-1.5 px-1"><input type="text" value="${escapeHtml(r.mobile || '')}" placeholder="Mobile..." onchange="updateRecordField('${safeId}', 'mobile', this.value)" class="${inpClass} font-mono"></td>
+                    <td class="py-1.5 px-1"><input type="text" value="${escapeHtml(r.subjectCode || '')}" placeholder="Code..." onchange="updateRecordField('${safeId}', 'subjectCode', this.value)" class="${inpClass} font-mono"></td>
+                    <td class="py-1.5 px-1"><input type="text" value="${escapeHtml(r.subject)}" onchange="updateRecordField('${safeId}', 'subject', this.value)" class="${inpClass}"></td>
+                    <td class="py-1.5 px-1"><input type="text" value="${escapeHtml(r.branch)}" onchange="updateRecordField('${safeId}', 'branch', this.value)" class="${inpClass}"></td>
+                    <td class="py-1.5 px-1"><input type="text" value="${escapeHtml(r.className)}" onchange="updateRecordField('${safeId}', 'className', this.value)" class="${inpClass}"></td>
+                    <td class="py-1.5 px-1"><input type="text" value="${escapeHtml(r.bundleNo)}" onchange="updateRecordField('${safeId}', 'bundleNo', this.value)" class="${inpClass} font-mono font-bold"></td>
+                    <td class="py-1.5 px-1"><input type="number" value="${escapeHtml(r.qty || 35)}" onchange="updateRecordField('${safeId}', 'qty', this.value)" class="${inpClass}"></td>
+                    <td class="py-1.5 px-1 text-right whitespace-nowrap">
+                        <button onclick="deleteRecordById('${safeId}')" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-semibold transition">Delete</button>
+                    </td>
                 </tr>`;
             }).join('');
         }
@@ -2121,7 +2238,7 @@
 
         function exportToExcel() {
             if (!records.length) return showToast('Nothing to Export', 'Load demo data or import a file first.', 'warning');
-            const rows = records.map(r => ({ 'Employee Code': r.empCode, 'Evaluator Name': r.evaluatorName, 'Subject Name': r.subject, 'Branch': r.branch, 'Class': r.className, 'Bundle Number': r.bundleNo, 'Status': r.status, 'Remark': r.remark, 'Issue Time': formatDateTime(r.issueTime), 'Return Time': formatDateTime(r.returnTime), 'Notes': r.remarks || '' }));
+            const rows = records.map(r => ({ 'Employee Code': r.empCode, 'Evaluator Name': r.evaluatorName, 'Mobile Number': r.mobile || '', 'Subject Code': r.subjectCode || '', 'Subject Name': r.subject, 'Branch': r.branch, 'Class': r.className, 'Bundle Number': r.bundleNo, 'Status': r.status, 'Remark': r.remark, 'Issue Time': formatDateTime(r.issueTime), 'Return Time': formatDateTime(r.returnTime), 'Notes': r.remarks || '' }));
             const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'CAP Ledger');
@@ -2222,9 +2339,16 @@
                     };
                     const getVal = (row, keys) => {
                         const map = {};
-                        Object.keys(row).forEach(k => { map[k.trim().toLowerCase()] = row[k]; });
+                        Object.keys(row).forEach(k => {
+                            const cleaned = String(k).replace(/[\u00a0\u200b-\u200d\ufeff]/g, ' ').trim().toLowerCase();
+                            map[cleaned] = row[k];
+                            map[cleaned.replace(/[^a-z0-9]/g, '')] = row[k];
+                        });
                         for (const k of keys) {
-                            const v = map[k.toLowerCase()];
+                            if (row[k] !== undefined && String(row[k]).trim() !== '') return String(row[k]).trim();
+                            const lk = k.toLowerCase();
+                            const nk = lk.replace(/[^a-z0-9]/g, '');
+                            const v = map[lk] !== undefined ? map[lk] : map[nk];
                             if (v !== undefined && String(v).trim() !== '') return String(v).trim();
                         }
                         return '';
@@ -2239,6 +2363,7 @@
                         if (!rawB) return;
                         const list = rawB.split(/[,;|]+/).map(s => s.trim()).filter(Boolean);
                         const remark = normalizeRemarkLocal(getVal(row, ['Remark', 'Remarks', 'Remark if any', 'Status']), 'Pending');
+                        const subjectCode = getVal(row, ['Subject Code', 'Sub Code', 'Course Code', 'SubjectCode', 'SubCode']) || '';
                         const subject = getVal(row, ['Subject Name', 'Subject']) || 'General';
                         const branch = getVal(row, ['Branch', 'Department', 'Dept']) || 'Engineering';
                         const className = getVal(row, ['Class', 'Year']) || 'FE';
@@ -2249,6 +2374,7 @@
                                 id: `${empCode}-${bundleNo}-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
                                 empCode,
                                 evaluatorName: name,
+                                subjectCode,
                                 subject,
                                 branch,
                                 className,
@@ -2268,10 +2394,11 @@
                         showToast('No Matching Columns', 'Could not find "Evaluator Name" or "Name" column in the file.', 'warning');
                         return;
                     }
+                    const withSubCode = records.filter(r => r.subjectCode && String(r.subjectCode).trim() !== '').length;
                     saveToStorage();
                     refreshAllViews();
                     switchTab('dashboard');
-                    showToast('Import Successful', `Imported ${addedCount} bundle record(s) from ${file.name}.`, 'success');
+                    showToast('Import Successful', `Imported ${addedCount} bundle(s) from ${file.name} (${withSubCode} with Subject Code).`, 'success');
                 } catch (err) {
                     console.error('Excel import error:', err);
                     showToast('File Error', err?.message || 'Unable to parse file.', 'error');
@@ -2283,7 +2410,7 @@
         }
 
         function downloadSampleTemplate() {
-            const ws = XLSX.utils.json_to_sheet([{ 'Employee Code': 'EMP001', 'Evaluator Name': 'Dr. Rajesh Kulkarni', 'Mobile Number': '9876543210', 'Subject Name': 'Data Structures', 'Branch': 'Computer', 'Class': 'SE', 'Assigned Bundle Numbers': '1, 2', 'Remark': 'Pending' }]);
+            const ws = XLSX.utils.json_to_sheet([{ 'Employee Code': 'EMP001', 'Evaluator Name': 'Dr. Rajesh Kulkarni', 'Mobile Number': '9876543210', 'Subject Code': 'CS201', 'Subject Name': 'Data Structures', 'Branch': 'Computer', 'Class': 'SE', 'Assigned Bundle Numbers': '1, 2', 'Remark': 'Pending' }]);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Template');
             XLSX.writeFile(wb, 'CAP_Bundle_Import_Template.xlsx');
@@ -2292,10 +2419,10 @@
         function loadDemoData() {
             const now = Date.now(), hr = 3600000;
             records = [
-                { id: 'd1', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: '1', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 28 * hr).toISOString(), returnTime: new Date(now - 2 * hr).toISOString(), remarks: 'All OK' },
-                { id: 'd2', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: '2', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 5 * hr).toISOString(), returnTime: null, remarks: '' },
-                { id: 'd3', empCode: 'EMP002', evaluatorName: 'Prof. Sneha Deshmukh', subject: 'DBMS', branch: 'Computer', className: 'TE', bundleNo: '3', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 10 * hr).toISOString(), returnTime: null, remarks: '' },
-                { id: 'd4', empCode: 'EMP003', evaluatorName: 'Dr. Amit Patil', subject: 'Thermodynamics', branch: 'Mechanical', className: 'SE', bundleNo: '4', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 36 * hr).toISOString(), returnTime: new Date(now - 1 * hr).toISOString(), remarks: '' }
+                { id: 'd1', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subjectCode: 'CS201', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: '1', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 28 * hr).toISOString(), returnTime: new Date(now - 2 * hr).toISOString(), remarks: 'All OK' },
+                { id: 'd2', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subjectCode: 'CS201', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: '2', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 5 * hr).toISOString(), returnTime: null, remarks: '' },
+                { id: 'd3', empCode: 'EMP002', evaluatorName: 'Prof. Sneha Deshmukh', subjectCode: 'CS302', subject: 'DBMS', branch: 'Computer', className: 'TE', bundleNo: '3', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 10 * hr).toISOString(), returnTime: null, remarks: '' },
+                { id: 'd4', empCode: 'EMP003', evaluatorName: 'Dr. Amit Patil', subjectCode: 'ME204', subject: 'Thermodynamics', branch: 'Mechanical', className: 'SE', bundleNo: '4', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 36 * hr).toISOString(), returnTime: new Date(now - 1 * hr).toISOString(), remarks: '' }
             ];
             saveToStorage();
             refreshAllViews();
