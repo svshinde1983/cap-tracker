@@ -365,6 +365,34 @@
             <!-- Moderation Live Table -->
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-sm font-bold text-slate-900">Today's Moderation Entries</h3>
+                        <span id="mod-today-count" class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">0</span>
+                    </div>
+                    <span id="mod-today-date-label" class="text-xs font-medium text-slate-500"></span>
+                </div>
+                <div class="overflow-x-hidden">
+                    <table class="w-full table-fixed text-left border-collapse text-xs leading-snug">
+                        <thead class="bg-slate-50 text-slate-600 text-[10px] uppercase tracking-tight border-b border-slate-200">
+                            <tr>
+                                <th class="py-2 px-1 font-semibold w-[8%]">Code</th>
+                                <th class="py-2 px-1 font-semibold w-[18%]">Moderator</th>
+                                <th class="py-2 px-1 font-semibold w-[16%]">Subject</th>
+                                <th class="py-2 px-1 font-semibold w-[8%]">Bdl</th>
+                                <th class="py-2 px-1 font-semibold w-[7%]">Sts</th>
+                                <th class="py-2 px-1 font-semibold w-[12%]">Out</th>
+                                <th class="py-2 px-1 font-semibold w-[12%]">In</th>
+                                <th class="py-2 px-1 font-semibold w-[10%]">Note</th>
+                                <th class="py-2 px-1 font-semibold text-right w-[9%]">Act</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mod-today-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <input type="text" id="mod-table-search" oninput="renderModTable()" placeholder="Search Moderator, Subject, Bundle #..." class="flex-1 max-w-md px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none">
                     <select id="mod-filter-status" onchange="renderModTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
                         <option value="ALL">All Statuses</option>
@@ -2871,51 +2899,74 @@
             XLSX.writeFile(wb, 'CAP_Bundle_Import_Template.xlsx');
         }
 
-        function loadDemoData() {
-            const now = Date.now(), hr = 3600000;
-            records = [
-                { id: 'd1', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subjectCode: 'CS201', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: '1', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 28 * hr).toISOString(), returnTime: new Date(now - 2 * hr).toISOString(), remarks: 'All OK' },
-                { id: 'd2', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subjectCode: 'CS201', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: '2', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 5 * hr).toISOString(), returnTime: null, remarks: '' },
-                { id: 'd3', empCode: 'EMP002', evaluatorName: 'Prof. Sneha Deshmukh', subjectCode: 'CS302', subject: 'DBMS', branch: 'Computer', className: 'TE', bundleNo: '3', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 10 * hr).toISOString(), returnTime: null, remarks: '' },
-                { id: 'd4', empCode: 'EMP003', evaluatorName: 'Dr. Amit Patil', subjectCode: 'ME204', subject: 'Thermodynamics', branch: 'Mechanical', className: 'SE', bundleNo: '4', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 36 * hr).toISOString(), returnTime: new Date(now - 1 * hr).toISOString(), remarks: '' }
-            ];
-            saveToStorage();
-            refreshAllViews();
-            switchTab('dashboard');
-            showToast('Demo Data Loaded', 'Loaded sample evaluators and bundles.', 'success');
-        }
+        function renderModTodayTable() {
+            const tbody = document.getElementById('mod-today-body');
+            if (!tbody) return;
+            const todayStr = getLocalDateStr(new Date());
+            const dateLabel = document.getElementById('mod-today-date-label');
+            if (dateLabel) dateLabel.textContent = todayStr;
 
-        function promptClearData() {
-            showConfirm(
-                'Clear All Data?',
-                'This will delete all saved evaluators, bundles, and transaction history (including synced cloud data). Enter the admin password to continue.',
-                () => {
-                    records = []; activityLogs = []; transactionHistory = [];
-                    localStorage.removeItem(STORAGE_KEY_RECORDS);
-                    localStorage.removeItem(STORAGE_KEY_LOGS);
-                    localStorage.removeItem(STORAGE_KEY_HISTORY);
-                    if (cloudUrl) pushLocalToCloud(false);
-                    refreshAllViews();
-                    showToast('Data Cleared', 'All data has been reset.', 'info');
-                },
-                RESET_ADMIN_PASSWORD
-            );
+            const isToday = (iso) => {
+                if (!iso) return false;
+                const d = new Date(iso);
+                return !isNaN(d.getTime()) && getLocalDateStr(d) === todayStr;
+            };
+
+            const todayList = moderationRecords
+                .filter(r => isToday(r.issueTime) || isToday(r.returnTime))
+                .sort((a, b) => {
+                    const ta = new Date(a.returnTime || a.issueTime || 0).getTime();
+                    const tb = new Date(b.returnTime || b.issueTime || 0).getTime();
+                    return tb - ta;
+                });
+
+            const countEl = document.getElementById('mod-today-count');
+            if (countEl) countEl.textContent = todayList.length;
+
+            if (!todayList.length) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-slate-400">No moderation entries recorded today yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = todayList.map(r => {
+                const safeId = escapeHtml(r.id).replace(/'/g, "\\'");
+                const actBtn = r.status === 'Issued'
+                    ? `<button onclick="returnModBundle('${safeId}')" class="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold whitespace-nowrap">Return IN</button>`
+                    : `<span class="text-[10px] font-bold text-emerald-700">Done</span>`;
+                return `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-1.5 px-1 font-mono text-[11px] font-semibold text-indigo-700 break-words">${escapeHtml(r.empCode)}</td>
+                    <td class="py-1.5 px-1 font-medium text-slate-900 break-words">${escapeHtml(r.moderatorName)}</td>
+                    <td class="py-1.5 px-1 text-slate-700 break-words">${escapeHtml(r.subjectCode ? `${r.subjectCode} - ${r.subject}` : r.subject)}</td>
+                    <td class="py-1.5 px-1 font-mono text-[11px] font-bold text-slate-900 break-words">${escapeHtml(r.bundleNo)}</td>
+                    <td class="py-1.5 px-1">${getStatusBadge(r.status)}</td>
+                    <td class="py-1.5 px-1 text-[10px] text-slate-600 break-words">${formatDateTime(r.issueTime)}</td>
+                    <td class="py-1.5 px-1 text-[10px] text-slate-600 break-words">${formatDateTime(r.returnTime)}</td>
+                    <td class="py-1.5 px-1 text-[10px] text-slate-500 break-words">${escapeHtml(r.remarks || '—')}</td>
+                    <td class="py-1.5 px-1 text-right">${actBtn}</td>
+                </tr>
+            `;
+            }).join('');
         }
 
         function updateModKPIs() {
-            const modCountEl = document.getElementById('mod-kpi-moderators');
-            if (!modCountEl) return;
-            const mods = new Set(moderationRecords.map(r => r.empCode)).size;
+            const moderators = new Set(moderationRecords.map(r => r.empCode)).size;
             const total = moderationRecords.length;
             const issued = moderationRecords.filter(r => r.status === 'Issued').length;
             const returned = moderationRecords.filter(r => r.status === 'Returned').length;
             const pending = moderationRecords.filter(r => r.status === 'Pending').length;
 
-            modCountEl.textContent = mods;
-            document.getElementById('mod-kpi-total').textContent = total;
-            document.getElementById('mod-kpi-issued').textContent = issued;
-            document.getElementById('mod-kpi-returned').textContent = returned;
-            document.getElementById('mod-kpi-pending').textContent = pending;
+            const elMod = document.getElementById('mod-kpi-moderators');
+            const elTotal = document.getElementById('mod-kpi-total');
+            const elIssued = document.getElementById('mod-kpi-issued');
+            const elReturned = document.getElementById('mod-kpi-returned');
+            const elPending = document.getElementById('mod-kpi-pending');
+
+            if (elMod) elMod.textContent = moderators;
+            if (elTotal) elTotal.textContent = total;
+            if (elIssued) elIssued.textContent = issued;
+            if (elReturned) elReturned.textContent = returned;
+            if (elPending) elPending.textContent = pending;
         }
 
         function refreshAllViews() {
@@ -2929,6 +2980,7 @@
             renderIssueSheet();
             renderActivityLog();
             updateModKPIs();
+            renderModTodayTable();
             renderModTable();
         }
 
