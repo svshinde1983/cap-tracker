@@ -1,0 +1,1841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAP Center — Exam Bundle Tracking System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'system-ui', 'sans-serif'],
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+    <!-- SheetJS (xlsx) CDN for Excel/CSV Import & Export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Google Font: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @keyframes slideIn {
+            from { transform: translateY(-16px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .toast-animate {
+            animation: slideIn 0.25s ease-out forwards;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .pulse-dot {
+            animation: pulse-dot 2s infinite;
+        }
+        @media print {
+            header, footer, #toast-container, #confirm-modal, #remarks-modal, .no-print {
+                display: none !important;
+            }
+            body { background: #ffffff !important; }
+            body.print-daily #pending-staff-report-card, body.print-daily #issue-sheet-report-card, body.print-daily #not-reported-staff-report-card { display: none !important; }
+            body.print-pending #daily-completed-report-card, body.print-pending #issue-sheet-report-card, body.print-pending #not-reported-staff-report-card { display: none !important; }
+            body.print-sheet #daily-completed-report-card, body.print-sheet #pending-staff-report-card, body.print-sheet #not-reported-staff-report-card { display: none !important; }
+            body.print-not-reported #daily-completed-report-card, body.print-not-reported #pending-staff-report-card, body.print-not-reported #issue-sheet-report-card { display: none !important; }
+            .print-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                margin-bottom: 0 !important;
+            }
+            .print-card:last-child {
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+            #issue-sheet-printable { border: none !important; padding: 0 !important; }
+        }
+        /* Classic Examiner's Issue Sheet Table Styling */
+        .issue-sheet-table th, .issue-sheet-table td {
+            border: 1px solid #334155;
+            padding: 6px 8px;
+            font-size: 12px;
+        }
+        .issue-sheet-table th {
+            background: #f1f5f9;
+            font-weight: 700;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Confirmation Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirm Action</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6">Are you sure you want to proceed?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+                <button id="confirm-ok" class="px-4 py-2 text-sm font-medium text-white bg-rose-600 hover:bg-rose-700 rounded-xl transition">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Return Remarks Modal -->
+    <div id="remarks-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
+            <h3 class="text-lg font-bold text-slate-900 mb-1">Return Bundle (IN)</h3>
+            <p id="remarks-bundle-info" class="text-sm text-slate-600 mb-4"></p>
+            <label for="remarks-select" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Remark Status</label>
+            <select id="remarks-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm font-medium mb-4">
+                <option value="Completed">Completed</option>
+                <option value="Pending">Pending</option>
+            </select>
+            <label for="remarks-input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Optional Note</label>
+            <input type="text" id="remarks-input" placeholder="All scripts OK, or note discrepancy..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm mb-5">
+            <div class="flex justify-end gap-3">
+                <button id="remarks-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+                <button id="remarks-confirm" class="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl transition">Confirm Return</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3.5 gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shadow-inner shrink-0">
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">CAP Center Bundle Tracker</h1>
+                        <p class="text-xs text-slate-400">Centralized Assessment Process • In-Out Ledger &amp; Scanner Desk</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button onclick="switchTab('import')" id="cloud-status-badge" title="Configure Multi-Phone Live Sync" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 border border-slate-700 transition">
+                        <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                        <span id="cloud-status-text">Local Only</span>
+                    </button>
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 text-xs font-medium text-slate-300 border border-slate-700">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span>
+                        <span id="live-clock">--:--:--</span>
+                    </span>
+                    <button onclick="exportToExcel()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white transition shadow-sm">
+                        Export Excel
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <nav class="flex gap-1 overflow-x-auto pb-2 sm:pb-0 -mb-px" aria-label="Tabs">
+                <button data-tab="dashboard" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-400 text-white transition">Dashboard &amp; Live Table</button>
+                <button data-tab="scanner" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Scan / Entry Desk</button>
+                <button data-tab="evaluators" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Evaluator Summary</button>
+                <button data-tab="reports" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Reports</button>
+                <button data-tab="import" class="tab-btn whitespace-nowrap px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition">Import / Export</button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- TAB 1: DASHBOARD -->
+        <section id="tab-dashboard" class="tab-panel space-y-6">
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Evaluators</p>
+                    <p id="kpi-evaluators" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Bundles</p>
+                    <p id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-indigo-600 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm bg-amber-50/40">
+                    <p class="text-xs font-semibold text-amber-700 uppercase tracking-wider">Issued (OUT)</p>
+                    <p id="kpi-issued" class="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm bg-emerald-50/40">
+                    <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Returned (IN)</p>
+                    <p id="kpi-returned" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm col-span-2 sm:col-span-1">
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Pending</p>
+                    <p id="kpi-pending" class="text-2xl sm:text-3xl font-extrabold text-slate-700 mt-1">0</p>
+                </div>
+            </div>
+
+            <div id="empty-banner" class="hidden bg-indigo-50 border border-indigo-200 rounded-2xl p-6 text-center">
+                <h2 class="text-lg font-bold text-indigo-900">Welcome to CAP Center Bundle Tracker</h2>
+                <p class="text-sm text-indigo-700 mt-1 mb-4">Upload your Excel/CSV file or load demo data to get started.</p>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <button onclick="loadDemoData()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm">Load Demo Data</button>
+                    <button onclick="switchTab('import')" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-indigo-700 border border-indigo-200 text-sm font-semibold transition">Upload Excel / CSV</button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <input type="text" id="table-search" oninput="renderMasterTable()" placeholder="Search Emp Code, Name, Subject, Bundle #..." class="flex-1 max-w-md px-4 py-2 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none text-sm">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="filter-status" onchange="renderMasterTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                            <option value="ALL">All Statuses</option>
+                            <option value="Pending">Pending (Not Issued)</option>
+                            <option value="Issued">Issued (OUT)</option>
+                            <option value="Returned">Returned (IN)</option>
+                        </select>
+                        <select id="filter-remark" onchange="renderMasterTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                            <option value="ALL">All Remarks</option>
+                            <option value="Pending">Remark: Pending</option>
+                            <option value="Completed">Remark: Completed</option>
+                        </select>
+                        <select id="filter-branch" onchange="renderMasterTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                            <option value="ALL">All Branches</option>
+                        </select>
+                        <select id="filter-class" onchange="renderMasterTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                            <option value="ALL">All Classes</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                            <tr>
+                                <th class="py-3 px-4 font-semibold">Emp Code</th>
+                                <th class="py-3 px-4 font-semibold">Evaluator Name</th>
+                                <th class="py-3 px-4 font-semibold">Subject</th>
+                                <th class="py-3 px-4 font-semibold">Branch / Class</th>
+                                <th class="py-3 px-4 font-semibold">Bundle #</th>
+                                <th class="py-3 px-4 font-semibold">Status</th>
+                                <th class="py-3 px-4 font-semibold">Remark</th>
+                                <th class="py-3 px-4 font-semibold">Issue Time</th>
+                                <th class="py-3 px-4 font-semibold">Return Time</th>
+                                <th class="py-3 px-4 font-semibold">Duration</th>
+                                <th class="py-3 px-4 font-semibold text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="master-table-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+                <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex justify-between">
+                    <span id="table-count-label">Showing 0 records</span>
+                    <span id="save-mode-label">Auto-saved locally</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: SCANNER -->
+        <section id="tab-scanner" class="tab-panel hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                    <h2 class="text-lg font-bold text-slate-900 mb-1">Quick Scan / Employee Code Entry Desk</h2>
+                    <p class="text-sm text-slate-500 mb-4">Scan a Barcode/QR or type an Employee Code or Bundle # and press Enter.</p>
+                    <form id="scan-form" onsubmit="handleScanSubmit(event)" class="space-y-4">
+                        <div class="flex flex-col sm:flex-row gap-3">
+                            <input type="text" id="scan-input" autocomplete="off" placeholder="Scan Barcode or type EMP001 / BDL-101..." class="flex-1 px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm font-semibold">
+                            <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-sm">Find / Scan</button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label for="scan-remark-select" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Remark</label>
+                                <select id="scan-remark-select" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-medium outline-none">
+                                    <option value="AUTO">Auto (Pending/Completed)</option>
+                                    <option value="Pending">Pending</option>
+                                    <option value="Completed">Completed</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="scan-remarks" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Optional Note</label>
+                                <input type="text" id="scan-remarks" placeholder="e.g., All scripts verified..." class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm outline-none">
+                            </div>
+                        </div>
+                    </form>
+                    <div id="scan-results" class="mt-6 space-y-3">
+                        <div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-sm text-slate-500">
+                            Scan a barcode or enter <strong>EMP001</strong> / <strong>BDL-101</strong> to issue or return.
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                    <h3 class="text-base font-bold text-slate-900 mb-3">Recent Activity</h3>
+                    <div id="activity-log" class="space-y-3 overflow-y-auto max-h-[420px]">
+                        <p class="text-sm text-slate-400 text-center py-8">No activity recorded yet.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: EVALUATOR SUMMARY -->
+        <section id="tab-evaluators" class="tab-panel hidden space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h2 class="text-lg font-bold text-slate-900">Individual Evaluator Summary</h2>
+                    <input type="text" id="eval-search" oninput="renderEvaluatorSummary()" placeholder="Search evaluator..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none sm:w-64">
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                            <tr>
+                                <th class="py-3 px-4 font-semibold">Emp Code</th>
+                                <th class="py-3 px-4 font-semibold">Evaluator Name</th>
+                                <th class="py-3 px-4 font-semibold">Subject</th>
+                                <th class="py-3 px-4 font-semibold">Branch / Class</th>
+                                <th class="py-3 px-4 font-semibold text-center">Assigned</th>
+                                <th class="py-3 px-4 font-semibold text-center">Issued</th>
+                                <th class="py-3 px-4 font-semibold text-center">Returned</th>
+                                <th class="py-3 px-4 font-semibold text-center">Pending</th>
+                                <th class="py-3 px-4 font-semibold text-center">Completed</th>
+                                <th class="py-3 px-4 font-semibold">Progress</th>
+                            </tr>
+                        </thead>
+                        <tbody id="evaluator-summary-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: REPORTS -->
+        <section id="tab-reports" class="tab-panel hidden space-y-6">
+            <div id="daily-completed-report-card" class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Daily Completed Bundle Details Report</h2>
+                        <p class="text-xs text-slate-500">All bundles marked with Remark = <strong>Completed</strong>.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <input type="date" id="report-daily-date" onchange="renderReports()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                        <button onclick="setDailyReportDate('today')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Today</button>
+                        <button onclick="setDailyReportDate('yesterday')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Yesterday</button>
+                        <button onclick="setDailyReportDate('all')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold">All Dates</button>
+                        <button onclick="exportDailyCompletedExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Export Excel</button>
+                        <button onclick="printReport('daily')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Print / PDF</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-emerald-50/50 border-b border-slate-200">
+                    <div class="bg-white rounded-xl p-3 border border-emerald-200">
+                        <p class="text-xs font-semibold text-emerald-700 uppercase">Completed Bundles</p>
+                        <p id="report-daily-count" class="text-2xl font-extrabold text-emerald-600">0</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200">
+                        <p class="text-xs font-semibold text-slate-500 uppercase">Unique Evaluators</p>
+                        <p id="report-daily-evaluators" class="text-2xl font-extrabold text-slate-900">0</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200">
+                        <p class="text-xs font-semibold text-slate-500 uppercase">Selected Period</p>
+                        <p id="report-daily-label" class="text-sm font-bold text-indigo-700 mt-1">Today</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                            <tr>
+                                <th class="py-3 px-4 font-semibold">Emp Code</th>
+                                <th class="py-3 px-4 font-semibold">Evaluator Name</th>
+                                <th class="py-3 px-4 font-semibold">Subject</th>
+                                <th class="py-3 px-4 font-semibold">Branch / Class</th>
+                                <th class="py-3 px-4 font-semibold">Bundle #</th>
+                                <th class="py-3 px-4 font-semibold">Remark</th>
+                                <th class="py-3 px-4 font-semibold">Return Time</th>
+                                <th class="py-3 px-4 font-semibold">Duration</th>
+                                <th class="py-3 px-4 font-semibold">Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-daily-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="pending-staff-report-card" class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Pending Staff Details Report</h2>
+                        <p class="text-xs text-slate-500">Evaluators with pending or issued bundles.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <input type="text" id="report-pending-search" oninput="renderReports()" placeholder="Search staff..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                        <select id="report-pending-branch" onchange="renderReports()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none"><option value="ALL">All Branches</option></select>
+                        <select id="report-pending-class" onchange="renderReports()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none"><option value="ALL">All Classes</option></select>
+                        <button onclick="exportPendingStaffExcel()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold">Export Excel</button>
+                        <button onclick="printReport('pending')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Print / PDF</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-amber-50/50 border-b border-slate-200">
+                    <div class="bg-white rounded-xl p-3 border border-amber-200">
+                        <p class="text-xs font-semibold text-amber-700 uppercase">Total Pending Staff</p>
+                        <p id="report-pending-staff-count" class="text-2xl font-extrabold text-amber-600">0</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200">
+                        <p class="text-xs font-semibold text-slate-500 uppercase">Total Pending Bundles</p>
+                        <p id="report-pending-bundle-count" class="text-2xl font-extrabold text-slate-900">0</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                            <tr>
+                                <th class="py-3 px-4 font-semibold">Emp Code</th>
+                                <th class="py-3 px-4 font-semibold">Evaluator Name</th>
+                                <th class="py-3 px-4 font-semibold">Subject</th>
+                                <th class="py-3 px-4 font-semibold">Branch / Class</th>
+                                <th class="py-3 px-4 font-semibold text-center">Pending Count</th>
+                                <th class="py-3 px-4 font-semibold">Pending Bundle Numbers</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-pending-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Report 3: Not Reported Staff Details -->
+            <div id="not-reported-staff-report-card" class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Not Reported Staff Report</h2>
+                        <p class="text-xs text-slate-500">Staff members who have not yet reported or collected any bundle (no Issue OUT entry yet).</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 no-print">
+                        <input type="text" id="report-not-reported-search" oninput="renderReports()" placeholder="Search staff, subject..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                        <select id="report-not-reported-branch" onchange="renderReports()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none"><option value="ALL">All Branches</option></select>
+                        <select id="report-not-reported-class" onchange="renderReports()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none"><option value="ALL">All Classes</option></select>
+                        <button onclick="exportNotReportedStaffExcel()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Export Excel</button>
+                        <button onclick="printReport('not-reported')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Print / PDF</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-rose-50/50 border-b border-slate-200">
+                    <div class="bg-white rounded-xl p-3 border border-rose-200">
+                        <p class="text-xs font-semibold text-rose-700 uppercase">Not Reported Staff</p>
+                        <p id="report-not-reported-staff-count" class="text-2xl font-extrabold text-rose-600">0</p>
+                    </div>
+                    <div class="bg-white rounded-xl p-3 border border-slate-200">
+                        <p class="text-xs font-semibold text-slate-500 uppercase">Unissued Bundles</p>
+                        <p id="report-not-reported-bundle-count" class="text-2xl font-extrabold text-slate-900">0</p>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase border-b border-slate-200">
+                            <tr>
+                                <th class="py-3 px-4 font-semibold">Emp Code</th>
+                                <th class="py-3 px-4 font-semibold">Evaluator Name</th>
+                                <th class="py-3 px-4 font-semibold">Branch</th>
+                                <th class="py-3 px-4 font-semibold">Class</th>
+                                <th class="py-3 px-4 font-semibold">Subject</th>
+                                <th class="py-3 px-4 font-semibold text-center">Assigned Bundles</th>
+                                <th class="py-3 px-4 font-semibold">Bundle Numbers</th>
+                            </tr>
+                        </thead>
+                        <tbody id="report-not-reported-body" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Examiner's Issue Sheet (Official Format) -->
+            <div id="issue-sheet-report-card" class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Examiner's Issue Sheet (Official Format)</h2>
+                        <p class="text-xs text-slate-500">Every issue and return entry formatted like the PICT CAP printed sheet.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="sheet-exam-name-input" oninput="saveAndRenderExamName()" placeholder="Exam Name (e.g., Insem Exam December 2026)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[240px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                        <select id="sheet-examiner-select" onchange="renderIssueSheet()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[200px]">
+                            <option value="ALL">Select Examiner...</option>
+                        </select>
+                        <button onclick="exportIssueSheetExcel()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Download Excel</button>
+                        <button onclick="exportAllIssueSheetsExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Download All (Excel)</button>
+                        <button onclick="exportAllIssueSheetsWord()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">Download All (Word)</button>
+                        <button onclick="exportAllIssueSheetsPDF()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Download All (PDF)</button>
+                        <button onclick="printReport('sheet')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Print / Save PDF</button>
+                    </div>
+                </div>
+
+                <!-- Printable Sheet Area -->
+                <div id="issue-sheet-printable" class="p-6 sm:p-8 bg-white text-slate-900">
+                    <div class="flex justify-end text-xs font-semibold mb-1">
+                        <span>Examiner Code: <strong id="sheet-emp-code" class="underline decoration-dotted">____________</strong></span>
+                    </div>
+                    <div class="text-center mb-5">
+                        <p class="text-xs font-medium text-slate-700">SCTR's Pune Institute of Computer Technology, Pune -43</p>
+                        <h3 class="text-lg font-bold tracking-tight mt-0.5">Central Assessment Program</h3>
+                        <p id="sheet-exam-name-display" class="text-xs font-semibold text-slate-800 mt-0.5 hidden"></p>
+                        <p class="text-xs font-bold uppercase tracking-wider mt-0.5">EXAMINER'S ISSUE SHEET</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-1.5 gap-x-6 text-xs mb-4">
+                        <div>Name of the examiner: <strong id="sheet-examiner-name" class="uppercase">______________________</strong></div>
+                        <div class="sm:text-right">Branch: <strong id="sheet-branch">________________</strong></div>
+                        <div>Name of the college: <strong>Pune Institute of Computer Technology, Pune -43</strong></div>
+                        <div class="sm:text-right">Bundle Numbers: <strong id="sheet-bundle-numbers">________________</strong></div>
+                        <div class="sm:col-span-2">Subject: <strong id="sheet-subject">______________________</strong></div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse issue-sheet-table">
+                            <thead>
+                                <tr>
+                                    <th class="w-24">Date</th>
+                                    <th class="w-28">Bundle Number</th>
+                                    <th class="w-14">QTY</th>
+                                    <th class="w-24">Issue Time</th>
+                                    <th class="w-28">Examiner's Sign</th>
+                                    <th class="w-24">Return Time</th>
+                                    <th class="w-28">Receivers Sign</th>
+                                    <th>Remark if any</th>
+                                </tr>
+                            </thead>
+                            <tbody id="issue-sheet-body"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="flex justify-between items-end mt-10 text-xs font-semibold">
+                        <div>
+                            <p>CAP Director</p>
+                            <p>PICT, Pune</p>
+                        </div>
+                        <div class="text-slate-700">1</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: IMPORT / EXPORT & CLOUD SYNC -->
+        <section id="tab-import" class="tab-panel hidden space-y-6">
+            <!-- Multi-Phone Live Cloud Sync (Firebase) -->
+            <div class="bg-white rounded-2xl border border-indigo-200 shadow-sm p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Multi-Phone Live Cloud Sync (Firebase)</h2>
+                        <p class="text-xs text-slate-500">Connect the same Firebase Realtime Database URL on every phone/PC so all staff see live updates instantly.</p>
+                    </div>
+                    <span id="cloud-panel-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold self-start">
+                        Not Connected (Local Mode)
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div class="md:col-span-2">
+                        <label for="firebase-db-url" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Firebase Realtime Database URL</label>
+                        <input type="url" id="firebase-db-url" placeholder="https://your-project-default-rtdb.firebaseio.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label for="firebase-center-id" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Center / Room ID</label>
+                        <input type="text" id="firebase-center-id" value="pict_cap_2026" placeholder="pict_cap_2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-sm font-mono">
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="connectCloudSync()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm">Connect &amp; Sync Live</button>
+                    <button onclick="pushLocalToCloud(true)" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">Push Local Data to Cloud</button>
+                    <button onclick="pullCloudToLocal(true)" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition">Refresh from Cloud</button>
+                    <button onclick="disconnectCloudSync()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">Disconnect</button>
+                </div>
+                <p class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <strong>How to set up (2 mins, free):</strong> Go to <code>console.firebase.google.com</code> &rarr; Create project &rarr; Build &rarr; <strong>Realtime Database</strong> &rarr; Create Database (start in test mode) &rarr; copy the Database URL above and click <strong>Connect &amp; Sync Live</strong> on each phone.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+                    <h2 class="text-lg font-bold text-slate-900">Import Excel / CSV File</h2>
+                    <div class="border-2 border-dashed border-indigo-200 bg-indigo-50/40 rounded-2xl p-6 text-center">
+                        <label for="excel-upload" class="cursor-pointer inline-block px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm">Choose Excel / CSV File</label>
+                        <input type="file" id="excel-upload" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)" class="hidden">
+                        <p class="text-xs text-slate-500 mt-3">Supports <code>.xlsx</code>, <code>.xls</code>, and <code>.csv</code></p>
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="downloadSampleTemplate()" class="flex-1 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-sm font-semibold">Download Template</button>
+                        <button onclick="loadDemoData()" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">Load Demo Data</button>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between space-y-6">
+                    <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-3">
+                        <p class="text-sm font-semibold text-emerald-900">Full Tracking Ledger (.xlsx)</p>
+                        <button onclick="exportToExcel()" class="w-full px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Export Report to Excel</button>
+                    </div>
+                    <div class="p-4 rounded-xl bg-rose-50 border border-rose-200 space-y-3">
+                        <p class="text-sm font-semibold text-rose-900">Reset All Data</p>
+                        <button onclick="promptClearData()" class="w-full px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Clear / Reset All Data</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
+            CAP Center Bundle Tracking System • Offline + Multi-Phone Cloud Sync
+        </div>
+    </footer>
+
+    <script>
+        const STORAGE_KEY_RECORDS = 'cap_tracker_records_v1';
+        const STORAGE_KEY_LOGS = 'cap_tracker_logs_v1';
+        const STORAGE_KEY_HISTORY = 'cap_tracker_history_v1';
+        const STORAGE_KEY_EXAM_NAME = 'cap_tracker_exam_name_v1';
+        const STORAGE_KEY_CLOUD_URL = 'cap_tracker_cloud_url_v1';
+        const STORAGE_KEY_CLOUD_ID = 'cap_tracker_cloud_id_v1';
+
+        let records = [];
+        let activityLogs = [];
+        let transactionHistory = [];
+        let activeRemarksId = null;
+        let confirmCallback = null;
+
+        // Cloud Sync state (Firebase Realtime Database REST + Polling)
+        let cloudUrl = '';
+        let cloudCenterId = 'pict_cap_2026';
+        let cloudSyncTimer = null;
+        let lastCloudUpdatedAt = 0;
+
+        function getCloudEndpoint() {
+            if (!cloudUrl) return '';
+            const cleanBase = cloudUrl.replace(/\/+$/, '');
+            const cleanId = (cloudCenterId || 'pict_cap_2026').replace(/[^a-zA-Z0-9_-]/g, '_');
+            return `${cleanBase}/cap_centers/${cleanId}.json`;
+        }
+
+        function updateCloudUI(status, message) {
+            const dot = document.getElementById('cloud-status-dot');
+            const text = document.getElementById('cloud-status-text');
+            const panelBadge = document.getElementById('cloud-panel-badge');
+            const saveLabel = document.getElementById('save-mode-label');
+
+            if (status === 'connected') {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-dot';
+                if (text) text.textContent = 'Live Cloud Sync';
+                if (panelBadge) {
+                    panelBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-semibold self-start';
+                    panelBadge.textContent = message || `Connected (${cloudCenterId})`;
+                }
+                if (saveLabel) saveLabel.textContent = 'Auto-saved & synced live to Cloud';
+            } else if (status === 'error') {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                if (text) text.textContent = 'Sync Error';
+                if (panelBadge) {
+                    panelBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-semibold self-start';
+                    panelBadge.textContent = message || 'Sync Error';
+                }
+                if (saveLabel) saveLabel.textContent = 'Saved locally (Cloud unreachable)';
+            } else {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                if (text) text.textContent = 'Local Only';
+                if (panelBadge) {
+                    panelBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold self-start';
+                    panelBadge.textContent = 'Not Connected (Local Mode)';
+                }
+                if (saveLabel) saveLabel.textContent = 'Auto-saved locally';
+            }
+        }
+
+        function connectCloudSync() {
+            const urlInput = (document.getElementById('firebase-db-url')?.value || '').trim();
+            const idInput = (document.getElementById('firebase-center-id')?.value || '').trim() || 'pict_cap_2026';
+            if (!urlInput || !urlInput.startsWith('https://')) {
+                showToast('Invalid URL', 'Please enter a valid https:// Firebase Realtime Database URL.', 'warning');
+                return;
+            }
+            cloudUrl = urlInput.replace(/\/+$/, '');
+            cloudCenterId = idInput.replace(/[^a-zA-Z0-9_-]/g, '_');
+            try {
+                localStorage.setItem(STORAGE_KEY_CLOUD_URL, cloudUrl);
+                localStorage.setItem(STORAGE_KEY_CLOUD_ID, cloudCenterId);
+            } catch (e) {}
+            startCloudPolling();
+            pullCloudToLocal(true);
+        }
+
+        function disconnectCloudSync() {
+            cloudUrl = '';
+            if (cloudSyncTimer) {
+                clearInterval(cloudSyncTimer);
+                cloudSyncTimer = null;
+            }
+            try {
+                localStorage.removeItem(STORAGE_KEY_CLOUD_URL);
+            } catch (e) {}
+            updateCloudUI('local');
+            showToast('Disconnected', 'Switched back to local browser storage.', 'info');
+        }
+
+        function startCloudPolling() {
+            if (cloudSyncTimer) clearInterval(cloudSyncTimer);
+            if (!cloudUrl) return;
+            cloudSyncTimer = setInterval(() => {
+                pullCloudToLocal(false);
+            }, 3500);
+        }
+
+        async function pushLocalToCloud(notify = false) {
+            const endpoint = getCloudEndpoint();
+            if (!endpoint) {
+                if (notify) showToast('Not Connected', 'Connect a Firebase Database URL first.', 'warning');
+                return;
+            }
+            const payload = {
+                updatedAt: Date.now(),
+                records,
+                activityLogs: activityLogs.slice(0, 50),
+                transactionHistory,
+                examName: getExamName()
+            };
+            try {
+                const res = await fetch(endpoint, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                lastCloudUpdatedAt = payload.updatedAt;
+                updateCloudUI('connected', `Connected (${cloudCenterId})`);
+                if (notify) showToast('Cloud Updated', 'Local data pushed to all connected phones.', 'success');
+            } catch (err) {
+                console.error('Cloud push error:', err);
+                updateCloudUI('error', 'Push failed — check URL/rules');
+                if (notify) showToast('Sync Failed', err.message || 'Unable to push to Firebase.', 'error');
+            }
+        }
+
+        async function pullCloudToLocal(notify = false) {
+            const endpoint = getCloudEndpoint();
+            if (!endpoint) {
+                if (notify) showToast('Not Connected', 'Connect a Firebase Database URL first.', 'warning');
+                return;
+            }
+            try {
+                const res = await fetch(endpoint, { cache: 'no-store' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                updateCloudUI('connected', `Connected (${cloudCenterId})`);
+                if (!data) {
+                    if (records.length > 0) await pushLocalToCloud(false);
+                    if (notify) showToast('Cloud Connected', 'Ready for live multi-phone sync.', 'success');
+                    return;
+                }
+                if (data.updatedAt && data.updatedAt !== lastCloudUpdatedAt) {
+                    lastCloudUpdatedAt = data.updatedAt;
+                    records = Array.isArray(data.records) ? data.records : [];
+                    activityLogs = Array.isArray(data.activityLogs) ? data.activityLogs : [];
+                    transactionHistory = Array.isArray(data.transactionHistory) ? data.transactionHistory : [];
+                    if (typeof data.examName === 'string') {
+                        const examInput = document.getElementById('sheet-exam-name-input');
+                        if (examInput) examInput.value = data.examName;
+                        try { localStorage.setItem(STORAGE_KEY_EXAM_NAME, data.examName); } catch (e) {}
+                    }
+                    try {
+                        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+                        localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(activityLogs.slice(0, 50)));
+                        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(transactionHistory));
+                    } catch (e) {}
+                    refreshAllViews();
+                    if (notify) showToast('Synced from Cloud', `Loaded ${records.length} live bundle records.`, 'success');
+                } else if (notify) {
+                    showToast('Up to Date', 'Already synced with the latest cloud data.', 'info');
+                }
+            } catch (err) {
+                console.error('Cloud pull error:', err);
+                updateCloudUI('error', 'Pull failed — check URL/rules');
+                if (notify) showToast('Sync Failed', err.message || 'Unable to fetch from Firebase.', 'error');
+            }
+        }
+
+        function updateClock() {
+            const el = document.getElementById('live-clock');
+            if (!el) return;
+            try {
+                el.textContent = new Date().toLocaleTimeString('en-IN', {
+                    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+                });
+            } catch (e) {
+                el.textContent = new Date().toTimeString().split(' ')[0];
+            }
+        }
+
+        function getLocalDateStr(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatDateTime(iso) {
+            if (!iso) return '—';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleString('en-IN', {
+                day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true
+            });
+        }
+
+        function calcDuration(issueIso, returnIso) {
+            if (!issueIso) return '—';
+            const start = new Date(issueIso).getTime();
+            const end = returnIso ? new Date(returnIso).getTime() : Date.now();
+            if (isNaN(start) || isNaN(end) || end < start) return '—';
+            const mins = Math.floor((end - start) / 60000);
+            const hrs = Math.floor(mins / 60);
+            const days = Math.floor(hrs / 24);
+            if (days > 0) return `${days}d ${hrs % 24}h`;
+            if (hrs > 0) return `${hrs}h ${mins % 60}m`;
+            return `${mins}m`;
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function showToast(title, message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                warning: 'bg-amber-500 text-white border-amber-600',
+                error: 'bg-rose-600 text-white border-rose-700',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto toast-animate rounded-xl border shadow-lg p-3.5 text-sm ${colors[type] || colors.info}`;
+            el.innerHTML = `<div class="font-bold">${escapeHtml(title)}</div><div class="text-xs opacity-95 mt-0.5">${escapeHtml(message)}</div>`;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        function initTabs() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`tab-${tabName}`);
+            if (target) target.classList.remove('hidden');
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                const active = b.dataset.tab === tabName;
+                b.classList.toggle('border-indigo-400', active);
+                b.classList.toggle('text-white', active);
+                b.classList.toggle('font-semibold', active);
+                b.classList.toggle('border-transparent', !active);
+                b.classList.toggle('text-slate-400', !active);
+                b.classList.toggle('font-medium', !active);
+            });
+            if (tabName === 'scanner') setTimeout(() => document.getElementById('scan-input')?.focus(), 80);
+        }
+
+        function initModals() {
+            document.getElementById('confirm-cancel')?.addEventListener('click', () => {
+                document.getElementById('confirm-modal').classList.add('hidden');
+                document.getElementById('confirm-modal').classList.remove('flex');
+                confirmCallback = null;
+            });
+            document.getElementById('confirm-ok')?.addEventListener('click', () => {
+                if (typeof confirmCallback === 'function') confirmCallback();
+                document.getElementById('confirm-modal').classList.add('hidden');
+                document.getElementById('confirm-modal').classList.remove('flex');
+                confirmCallback = null;
+            });
+            document.getElementById('remarks-cancel')?.addEventListener('click', closeRemarksModal);
+            document.getElementById('remarks-confirm')?.addEventListener('click', () => {
+                if (activeRemarksId) {
+                    returnBundle(activeRemarksId, document.getElementById('remarks-input').value.trim(), document.getElementById('remarks-select').value);
+                }
+                closeRemarksModal();
+            });
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        function openRemarksModal(id, prefillNote = null) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            activeRemarksId = id;
+            document.getElementById('remarks-bundle-info').textContent = `Bundle ${rec.bundleNo} — ${rec.evaluatorName} (${rec.empCode})`;
+            document.getElementById('remarks-select').value = rec.remark === 'Pending' ? 'Pending' : 'Completed';
+            document.getElementById('remarks-input').value = prefillNote !== null ? prefillNote : (rec.remarks || '');
+            const modal = document.getElementById('remarks-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('remarks-select')?.focus(), 60);
+        }
+
+        function closeRemarksModal() {
+            activeRemarksId = null;
+            const modal = document.getElementById('remarks-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(activityLogs.slice(0, 50)));
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(transactionHistory));
+            } catch (e) {}
+            if (cloudUrl) {
+                pushLocalToCloud(false);
+            }
+        }
+
+        function loadFromStorage() {
+            try {
+                records = JSON.parse(localStorage.getItem(STORAGE_KEY_RECORDS) || '[]');
+                records.forEach(r => {
+                    if (r.remark !== 'Pending' && r.remark !== 'Completed') {
+                        r.remark = r.status === 'Returned' ? 'Completed' : 'Pending';
+                    }
+                });
+                activityLogs = JSON.parse(localStorage.getItem(STORAGE_KEY_LOGS) || '[]');
+                transactionHistory = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+                const savedExamName = localStorage.getItem(STORAGE_KEY_EXAM_NAME) || '';
+                const examInput = document.getElementById('sheet-exam-name-input');
+                if (examInput) examInput.value = savedExamName;
+
+                cloudUrl = localStorage.getItem(STORAGE_KEY_CLOUD_URL) || '';
+                cloudCenterId = localStorage.getItem(STORAGE_KEY_CLOUD_ID) || 'pict_cap_2026';
+                const urlInput = document.getElementById('firebase-db-url');
+                const idInput = document.getElementById('firebase-center-id');
+                if (urlInput && cloudUrl) urlInput.value = cloudUrl;
+                if (idInput) idInput.value = cloudCenterId;
+                if (cloudUrl) {
+                    updateCloudUI('connected', `Connected (${cloudCenterId})`);
+                    startCloudPolling();
+                    pullCloudToLocal(false);
+                } else {
+                    updateCloudUI('local');
+                }
+            } catch (e) {
+                records = [];
+                activityLogs = [];
+                transactionHistory = [];
+            }
+        }
+
+        // ==========================================
+        // CORE STATE & RENDERING HELPERS
+        // ==========================================
+        function getActiveUncompletedBundle(empCode, excludeId = null) {
+            return records.find(r =>
+                r.empCode === empCode &&
+                r.id !== excludeId &&
+                (r.status === 'Issued' || (r.status === 'Returned' && r.remark !== 'Completed'))
+            ) || null;
+        }
+
+        function getExaminerHistory(empCode) {
+            const hist = transactionHistory.filter(t => t.empCode === empCode);
+            if (hist.length > 0) return hist;
+            return records.filter(r => r.empCode === empCode && (r.issueTime || r.returnTime));
+        }
+
+        function logActivity(action, rec, note = '') {
+            activityLogs.unshift({
+                time: new Date().toISOString(),
+                action,
+                empCode: rec.empCode,
+                evaluatorName: rec.evaluatorName,
+                bundleNo: rec.bundleNo,
+                note
+            });
+            if (activityLogs.length > 50) activityLogs.pop();
+        }
+
+        function getStatusBadge(status) {
+            if (status === 'Issued') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Issued (OUT)</span>`;
+            if (status === 'Returned') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Returned (IN)</span>`;
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">Pending</span>`;
+        }
+
+        function getRemarkBadge(remark) {
+            if (remark === 'Completed') return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Completed</span>`;
+            return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Pending</span>`;
+        }
+
+        function refreshAllViews() {
+            updateKPIs();
+            populateFilterDropdowns();
+            populateSheetExaminerDropdown();
+            renderMasterTable();
+            renderEvaluatorSummary();
+            renderReports();
+            renderIssueSheet();
+            renderActivityLog();
+            const scanVal = (document.getElementById('scan-input')?.value || '').trim();
+            if (scanVal) renderScanResults(scanVal);
+        }
+
+        function updateKPIs() {
+            const evals = new Set(records.map(r => r.empCode)).size;
+            const total = records.length;
+            const issued = records.filter(r => r.status === 'Issued').length;
+            const returned = records.filter(r => r.status === 'Returned').length;
+            const pending = records.filter(r => r.status === 'Pending').length;
+
+            document.getElementById('kpi-evaluators').textContent = evals;
+            document.getElementById('kpi-total').textContent = total;
+            document.getElementById('kpi-issued').textContent = issued;
+            document.getElementById('kpi-returned').textContent = returned;
+            document.getElementById('kpi-pending').textContent = pending;
+
+            const emptyBanner = document.getElementById('empty-banner');
+            if (emptyBanner) emptyBanner.classList.toggle('hidden', total > 0);
+        }
+
+        function populateFilterDropdowns() {
+            const branches = [...new Set(records.map(r => r.branch).filter(Boolean))].sort();
+            const classes = [...new Set(records.map(r => r.className).filter(Boolean))].sort();
+            const branchOpts = `<option value="ALL">All Branches</option>` + branches.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            const classOpts = `<option value="ALL">All Classes</option>` + classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+            ['filter-branch', 'report-pending-branch', 'report-not-reported-branch'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = branchOpts;
+                if (branches.includes(prev)) el.value = prev;
+            });
+            ['filter-class', 'report-pending-class', 'report-not-reported-class'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = classOpts;
+                if (classes.includes(prev)) el.value = prev;
+            });
+        }
+
+        function issueBundle(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            const active = getActiveUncompletedBundle(rec.empCode, rec.id);
+            if (active) {
+                showToast('Issue Blocked', `${rec.evaluatorName} already has ${active.bundleNo} (${active.status}, Remark: ${active.remark}). Complete & Return it first.`, 'error');
+                return;
+            }
+            const nowIso = new Date().toISOString();
+            rec.status = 'Issued';
+            rec.remark = 'Pending';
+            rec.issueTime = nowIso;
+            rec.returnTime = null;
+            transactionHistory.push({
+                id: `${rec.id}-${Date.now()}`,
+                bundleId: rec.id,
+                empCode: rec.empCode,
+                evaluatorName: rec.evaluatorName,
+                subject: rec.subject,
+                branch: rec.branch,
+                className: rec.className,
+                bundleNo: rec.bundleNo,
+                qty: rec.qty || 35,
+                issueTime: nowIso,
+                returnTime: null,
+                remark: 'Pending',
+                remarks: rec.remarks || ''
+            });
+            logActivity('Issue (OUT)', rec);
+            saveToStorage();
+            refreshAllViews();
+            showToast('Bundle Issued (OUT)', `${rec.bundleNo} issued to ${rec.evaluatorName}.`, 'success');
+        }
+
+        function returnBundle(id, note = '', remarkStatus = 'Completed') {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            const nowIso = new Date().toISOString();
+            rec.status = 'Returned';
+            rec.remark = remarkStatus === 'Pending' ? 'Pending' : 'Completed';
+            rec.returnTime = nowIso;
+            if (note !== undefined && note !== '') rec.remarks = note;
+
+            // Update latest open history entry or create one
+            const openEntry = [...transactionHistory].reverse().find(t => t.bundleId === rec.id && !t.returnTime);
+            if (openEntry) {
+                openEntry.returnTime = nowIso;
+                openEntry.remark = rec.remark;
+                openEntry.remarks = rec.remarks || '';
+            } else {
+                transactionHistory.push({
+                    id: `${rec.id}-${Date.now()}`,
+                    bundleId: rec.id,
+                    empCode: rec.empCode,
+                    evaluatorName: rec.evaluatorName,
+                    subject: rec.subject,
+                    branch: rec.branch,
+                    className: rec.className,
+                    bundleNo: rec.bundleNo,
+                    qty: rec.qty || 35,
+                    issueTime: rec.issueTime || nowIso,
+                    returnTime: nowIso,
+                    remark: rec.remark,
+                    remarks: rec.remarks || ''
+                });
+            }
+            logActivity(`Return (IN) - ${rec.remark}`, rec, rec.remarks || '');
+            saveToStorage();
+            refreshAllViews();
+            showToast('Bundle Returned (IN)', `${rec.bundleNo} marked ${rec.remark}.`, 'success');
+        }
+
+        function updateRemark(id, newRemark) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            rec.remark = newRemark === 'Completed' ? 'Completed' : 'Pending';
+            const lastEntry = [...transactionHistory].reverse().find(t => t.bundleId === rec.id);
+            if (lastEntry) lastEntry.remark = rec.remark;
+            saveToStorage();
+            refreshAllViews();
+            showToast('Remark Updated', `${rec.bundleNo} set to ${rec.remark}.`, 'info');
+        }
+
+        function renderMasterTable() {
+            const tbody = document.getElementById('master-table-body');
+            if (!tbody) return;
+            const search = (document.getElementById('table-search')?.value || '').trim().toLowerCase();
+            const fStatus = document.getElementById('filter-status')?.value || 'ALL';
+            const fRemark = document.getElementById('filter-remark')?.value || 'ALL';
+            const fBranch = document.getElementById('filter-branch')?.value || 'ALL';
+            const fClass = document.getElementById('filter-class')?.value || 'ALL';
+
+            const filtered = records.filter(r => {
+                if (fStatus !== 'ALL' && r.status !== fStatus) return false;
+                if (fRemark !== 'ALL' && r.remark !== fRemark) return false;
+                if (fBranch !== 'ALL' && r.branch !== fBranch) return false;
+                if (fClass !== 'ALL' && r.className !== fClass) return false;
+                if (!search) return true;
+                return `${r.empCode} ${r.evaluatorName} ${r.subject} ${r.branch} ${r.className} ${r.bundleNo}`.toLowerCase().includes(search);
+            });
+
+            document.getElementById('table-count-label').textContent = `Showing ${filtered.length} of ${records.length} records`;
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-slate-400">No matching records found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(r => {
+                const isCompleted = r.status === 'Returned' && r.remark === 'Completed';
+                const blocked = isCompleted || (r.status !== 'Issued' && !!getActiveUncompletedBundle(r.empCode, r.id));
+                const actionBtn = r.status === 'Issued'
+                    ? `<button onclick="openRemarksModal('${r.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Return IN</button>`
+                    : `<button onclick="issueBundle('${r.id}')" ${blocked ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg ${blocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'} text-xs font-semibold transition">${isCompleted ? 'Completed' : (r.status === 'Returned' ? 'Re-Issue' : 'Issue OUT')}</button>`;
+                return `<tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(r.empCode)}</td>
+                    <td class="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(r.evaluatorName)}</td>
+                    <td class="py-3 px-4 text-slate-700">${escapeHtml(r.subject)}</td>
+                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${escapeHtml(r.branch)} / ${escapeHtml(r.className)}</td>
+                    <td class="py-3 px-4 font-mono text-xs font-bold text-slate-900">${escapeHtml(r.bundleNo)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">${getStatusBadge(r.status)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">
+                        <select onchange="updateRemark('${r.id}', this.value)" class="px-2 py-1 rounded-lg border border-slate-300 text-xs font-semibold bg-white outline-none">
+                            <option value="Pending" ${r.remark === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="Completed" ${r.remark === 'Completed' ? 'selected' : ''}>Completed</option>
+                        </select>
+                    </td>
+                    <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${formatDateTime(r.issueTime)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${formatDateTime(r.returnTime)}</td>
+                    <td class="py-3 px-4 text-xs font-medium text-slate-700 whitespace-nowrap">${calcDuration(r.issueTime, r.returnTime)}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">${actionBtn}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function handleScanSubmit(event) {
+            event.preventDefault();
+            const val = (document.getElementById('scan-input')?.value || '').trim();
+            if (!val) return;
+            renderScanResults(val);
+        }
+
+        function renderScanResults(query) {
+            const container = document.getElementById('scan-results');
+            if (!container) return;
+            const q = query.toLowerCase();
+            const matches = records.filter(r =>
+                r.empCode.toLowerCase().includes(q) ||
+                r.bundleNo.toLowerCase().includes(q) ||
+                r.evaluatorName.toLowerCase().includes(q)
+            );
+            if (!matches.length) {
+                container.innerHTML = `<div class="p-5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700">No records found matching <strong>${escapeHtml(query)}</strong>.</div>`;
+                return;
+            }
+            const prefillNote = (document.getElementById('scan-remarks')?.value || '').trim();
+            container.innerHTML = matches.map(r => {
+                const isCompleted = r.status === 'Returned' && r.remark === 'Completed';
+                const isBlocked = isCompleted || (r.status !== 'Issued' && !!getActiveUncompletedBundle(r.empCode, r.id));
+                const issueBtn = `<button onclick="issueBundle('${r.id}')" ${isBlocked ? 'disabled' : ''} class="px-4 py-2 rounded-xl ${isBlocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'} text-xs font-bold transition">${isCompleted ? 'Completed' : (r.status === 'Returned' ? 'Re-Issue' : 'Issue OUT')}</button>`;
+                const returnBtn = `<button onclick="openRemarksModal('${r.id}', '${escapeHtml(prefillNote).replace(/'/g, "\\'")}')" ${isBlocked ? 'disabled' : ''} class="px-4 py-2 rounded-xl ${isBlocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-xs font-bold transition">Return IN</button>`;
+                return `<div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-mono font-bold text-slate-900">${escapeHtml(r.bundleNo)}</span>
+                            ${getStatusBadge(r.status)}
+                            ${getRemarkBadge(r.remark)}
+                        </div>
+                        <p class="text-xs text-slate-600 mt-1">${escapeHtml(r.evaluatorName)} (${escapeHtml(r.empCode)}) • ${escapeHtml(r.subject)}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        ${r.status === 'Issued' ? returnBtn : `${issueBtn}${returnBtn}`}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderActivityLog() {
+            const container = document.getElementById('activity-log');
+            if (!container) return;
+            if (!activityLogs.length) {
+                container.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">No activity recorded yet.</p>`;
+                return;
+            }
+            container.innerHTML = activityLogs.slice(0, 20).map(l => `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                    <div class="flex justify-between font-bold text-slate-800">
+                        <span>${escapeHtml(l.action)} — ${escapeHtml(l.bundleNo)}</span>
+                        <span class="text-slate-400 font-normal">${formatShortTime(l.time)}</span>
+                    </div>
+                    <div class="text-slate-600 mt-0.5">${escapeHtml(l.evaluatorName)} (${escapeHtml(l.empCode)})</div>
+                </div>
+            `).join('');
+        }
+
+        function renderEvaluatorSummary() {
+            const tbody = document.getElementById('evaluator-summary-body');
+            if (!tbody) return;
+            const search = (document.getElementById('eval-search')?.value || '').trim().toLowerCase();
+            const map = new Map();
+            records.forEach(r => {
+                if (!map.has(r.empCode)) {
+                    map.set(r.empCode, { empCode: r.empCode, evaluatorName: r.evaluatorName, subject: r.subject, branch: r.branch, className: r.className, assigned: 0, issued: 0, returned: 0, pending: 0, completed: 0 });
+                }
+                const e = map.get(r.empCode);
+                e.assigned++;
+                if (r.status === 'Issued') e.issued++;
+                if (r.status === 'Returned') e.returned++;
+                if (r.status === 'Pending') e.pending++;
+                if (r.remark === 'Completed') e.completed++;
+            });
+            const list = [...map.values()].filter(e => !search || `${e.empCode} ${e.evaluatorName} ${e.subject}`.toLowerCase().includes(search));
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">No evaluators found.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = list.map(e => {
+                const pct = e.assigned ? Math.round((e.completed / e.assigned) * 100) : 0;
+                return `<tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(e.empCode)}</td>
+                    <td class="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(e.evaluatorName)}</td>
+                    <td class="py-3 px-4 text-slate-700">${escapeHtml(e.subject)}</td>
+                    <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${escapeHtml(e.branch)} / ${escapeHtml(e.className)}</td>
+                    <td class="py-3 px-4 text-center font-bold">${e.assigned}</td>
+                    <td class="py-3 px-4 text-center text-amber-600 font-semibold">${e.issued}</td>
+                    <td class="py-3 px-4 text-center text-emerald-600 font-semibold">${e.returned}</td>
+                    <td class="py-3 px-4 text-center text-slate-600 font-semibold">${e.pending}</td>
+                    <td class="py-3 px-4 text-center text-emerald-700 font-bold">${e.completed}</td>
+                    <td class="py-3 px-4 w-36"><div class="flex items-center gap-2"><div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div><span class="text-xs font-semibold text-slate-600 w-9 text-right">${pct}%</span></div></td>
+                </tr>`;
+            }).join('');
+        }
+
+        function setDailyReportDate(mode) {
+            const input = document.getElementById('report-daily-date');
+            if (!input) return;
+            if (mode === 'all') input.value = '';
+            else {
+                const d = new Date();
+                if (mode === 'yesterday') d.setDate(d.getDate() - 1);
+                input.value = getLocalDateStr(d);
+            }
+            renderReports();
+        }
+
+        function getDailyCompletedList() {
+            const dateVal = document.getElementById('report-daily-date')?.value || '';
+            return records.filter(r => {
+                if (r.remark !== 'Completed') return false;
+                if (!dateVal) return true;
+                if (!r.returnTime) return false;
+                const d = new Date(r.returnTime);
+                return !isNaN(d.getTime()) && getLocalDateStr(d) === dateVal;
+            });
+        }
+
+        function getPendingStaffList() {
+            const search = (document.getElementById('report-pending-search')?.value || '').trim().toLowerCase();
+            const branchFilter = document.getElementById('report-pending-branch')?.value || 'ALL';
+            const classFilter = document.getElementById('report-pending-class')?.value || 'ALL';
+            const map = new Map();
+            records.forEach(r => {
+                if (!(r.status === 'Issued' || r.status === 'Pending' || r.remark !== 'Completed')) return;
+                if (branchFilter !== 'ALL' && r.branch !== branchFilter) return;
+                if (classFilter !== 'ALL' && r.className !== classFilter) return;
+                if (!map.has(r.empCode)) map.set(r.empCode, { empCode: r.empCode, evaluatorName: r.evaluatorName, subject: r.subject, branch: r.branch, className: r.className, bundles: [] });
+                map.get(r.empCode).bundles.push(r.bundleNo);
+            });
+            return [...map.values()].filter(s => !search || `${s.empCode} ${s.evaluatorName} ${s.subject} ${s.branch} ${s.className} ${s.bundles.join(' ')}`.toLowerCase().includes(search));
+        }
+
+        function getNotReportedStaffList() {
+            const search = (document.getElementById('report-not-reported-search')?.value || '').trim().toLowerCase();
+            const branchFilter = document.getElementById('report-not-reported-branch')?.value || 'ALL';
+            const classFilter = document.getElementById('report-not-reported-class')?.value || 'ALL';
+            const map = new Map();
+            records.forEach(r => {
+                if (!map.has(r.empCode)) map.set(r.empCode, { empCode: r.empCode, evaluatorName: r.evaluatorName, subject: r.subject, branch: r.branch, className: r.className, bundles: [], hasReported: false });
+                const s = map.get(r.empCode);
+                s.bundles.push(r.bundleNo);
+                if (r.issueTime || r.returnTime || r.status !== 'Pending') s.hasReported = true;
+            });
+            return [...map.values()].filter(s => {
+                if (s.hasReported) return false;
+                if (branchFilter !== 'ALL' && s.branch !== branchFilter) return false;
+                if (classFilter !== 'ALL' && s.className !== classFilter) return false;
+                if (!search) return true;
+                return `${s.empCode} ${s.evaluatorName} ${s.subject} ${s.branch} ${s.className} ${s.bundles.join(' ')}`.toLowerCase().includes(search);
+            });
+        }
+
+        function renderReports() {
+            const dailyList = getDailyCompletedList();
+            const dateVal = document.getElementById('report-daily-date')?.value || '';
+            const dailyBody = document.getElementById('report-daily-body');
+            if (dailyBody) {
+                document.getElementById('report-daily-count').textContent = dailyList.length;
+                document.getElementById('report-daily-evaluators').textContent = new Set(dailyList.map(r => r.empCode)).size;
+                document.getElementById('report-daily-label').textContent = dateVal || 'All Dates';
+                dailyBody.innerHTML = dailyList.length
+                    ? dailyList.map(r => `<tr class="hover:bg-slate-50"><td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(r.empCode)}</td><td class="py-3 px-4 font-medium">${escapeHtml(r.evaluatorName)}</td><td class="py-3 px-4">${escapeHtml(r.subject)}</td><td class="py-3 px-4">${escapeHtml(r.branch)} / ${escapeHtml(r.className)}</td><td class="py-3 px-4 font-mono text-xs font-bold">${escapeHtml(r.bundleNo)}</td><td class="py-3 px-4">${getRemarkBadge('Completed')}</td><td class="py-3 px-4 text-xs">${formatDateTime(r.returnTime)}</td><td class="py-3 px-4 text-xs">${calcDuration(r.issueTime, r.returnTime)}</td><td class="py-3 px-4 text-xs">${escapeHtml(r.remarks || '—')}</td></tr>`).join('')
+                    : `<tr><td colspan="9" class="py-8 text-center text-slate-400">No completed bundles found.</td></tr>`;
+            }
+
+            const pendingList = getPendingStaffList();
+            const pendingBody = document.getElementById('report-pending-body');
+            if (pendingBody) {
+                document.getElementById('report-pending-staff-count').textContent = pendingList.length;
+                document.getElementById('report-pending-bundle-count').textContent = pendingList.reduce((sum, s) => sum + s.bundles.length, 0);
+                pendingBody.innerHTML = pendingList.length
+                    ? pendingList.map(s => `<tr class="hover:bg-slate-50"><td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(s.empCode)}</td><td class="py-3 px-4 font-semibold">${escapeHtml(s.evaluatorName)}</td><td class="py-3 px-4">${escapeHtml(s.subject)}</td><td class="py-3 px-4">${escapeHtml(s.branch)} / ${escapeHtml(s.className)}</td><td class="py-3 px-4 text-center font-bold text-amber-600">${s.bundles.length}</td><td class="py-3 px-4"><div class="flex flex-wrap gap-1">${s.bundles.map(b => `<span class="font-mono text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">${escapeHtml(b)}</span>`).join('')}</div></td></tr>`).join('')
+                    : `<tr><td colspan="6" class="py-8 text-center text-slate-400">All staff have completed their bundles!</td></tr>`;
+            }
+
+            const notRepList = getNotReportedStaffList();
+            const notRepBody = document.getElementById('report-not-reported-body');
+            if (notRepBody) {
+                document.getElementById('report-not-reported-staff-count').textContent = notRepList.length;
+                document.getElementById('report-not-reported-bundle-count').textContent = notRepList.reduce((sum, s) => sum + s.bundles.length, 0);
+                notRepBody.innerHTML = notRepList.length
+                    ? notRepList.map(s => `<tr class="hover:bg-slate-50"><td class="py-3 px-4 font-mono text-xs font-semibold text-indigo-700">${escapeHtml(s.empCode)}</td><td class="py-3 px-4 font-semibold">${escapeHtml(s.evaluatorName)}</td><td class="py-3 px-4">${escapeHtml(s.branch)}</td><td class="py-3 px-4">${escapeHtml(s.className)}</td><td class="py-3 px-4">${escapeHtml(s.subject)}</td><td class="py-3 px-4 text-center font-bold text-rose-600">${s.bundles.length}</td><td class="py-3 px-4"><div class="flex flex-wrap gap-1">${s.bundles.map(b => `<span class="font-mono text-xs px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">${escapeHtml(b)}</span>`).join('')}</div></td></tr>`).join('')
+                    : `<tr><td colspan="7" class="py-8 text-center text-slate-400">All staff have reported!</td></tr>`;
+            }
+        }
+
+        function getExamName() {
+            return (document.getElementById('sheet-exam-name-input')?.value || '').trim();
+        }
+
+        function saveAndRenderExamName() {
+            try {
+                localStorage.setItem(STORAGE_KEY_EXAM_NAME, getExamName());
+            } catch (e) {}
+            if (cloudUrl) pushLocalToCloud(false);
+            renderIssueSheet();
+        }
+
+        function formatShortDate(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+        }
+
+        function formatShortTime(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+
+        function populateSheetExaminerDropdown() {
+            const sel = document.getElementById('sheet-examiner-select');
+            if (!sel) return;
+            const prev = sel.value;
+            const map = new Map();
+            records.forEach(r => {
+                if (!map.has(r.empCode)) map.set(r.empCode, r.evaluatorName);
+            });
+            const opts = [...map.entries()].map(([code, name]) =>
+                `<option value="${escapeHtml(code)}">${escapeHtml(name)} (${escapeHtml(code)})</option>`
+            ).join('');
+            sel.innerHTML = opts || `<option value="">No Examiners Loaded</option>`;
+            if (map.has(prev)) sel.value = prev;
+        }
+
+        function renderIssueSheet() {
+            const sel = document.getElementById('sheet-examiner-select');
+            const empCode = sel ? sel.value : '';
+            const assignedBundles = empCode ? records.filter(r => r.empCode === empCode) : [];
+            const list = empCode ? getExaminerHistory(empCode) : [];
+            const first = assignedBundles[0] || list[0];
+
+            const examName = getExamName();
+            const examDisplay = document.getElementById('sheet-exam-name-display');
+            if (examDisplay) {
+                examDisplay.textContent = examName;
+                examDisplay.classList.toggle('hidden', !examName);
+            }
+
+            document.getElementById('sheet-emp-code').textContent = first ? first.empCode : '____________';
+            document.getElementById('sheet-examiner-name').textContent = first ? first.evaluatorName : '______________________';
+            document.getElementById('sheet-branch').textContent = first ? `${first.className} (${first.branch})` : '________________';
+            document.getElementById('sheet-subject').textContent = first ? first.subject : '______________________';
+            document.getElementById('sheet-bundle-numbers').textContent = assignedBundles.length ? assignedBundles.map(r => r.bundleNo).join(', ') : '________________';
+
+            const tbody = document.getElementById('issue-sheet-body');
+            if (!tbody) return;
+            const rowsHtml = list.map(r => {
+                const dateStr = formatShortDate(r.issueTime || r.returnTime) || '—';
+                const qty = r.qty || 35;
+                const issueT = formatShortTime(r.issueTime);
+                const returnT = formatShortTime(r.returnTime);
+                const remarkText = r.remarks ? `${r.remark} (${r.remarks})` : (r.remark || 'Pending');
+                return `<tr>
+                    <td class="text-center whitespace-nowrap">${escapeHtml(dateStr)}</td>
+                    <td class="text-center font-semibold">${escapeHtml(r.bundleNo)}</td>
+                    <td class="text-center">${escapeHtml(qty)}</td>
+                    <td class="text-center">${escapeHtml(issueT)}</td>
+                    <td></td>
+                    <td class="text-center">${escapeHtml(returnT)}</td>
+                    <td></td>
+                    <td>${escapeHtml(remarkText)}</td>
+                </tr>`;
+            });
+            while (rowsHtml.length < 10) {
+                rowsHtml.push(`<tr><td class="h-8"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`);
+            }
+            tbody.innerHTML = rowsHtml.join('');
+        }
+
+        function exportIssueSheetExcel() {
+            const sel = document.getElementById('sheet-examiner-select');
+            const empCode = sel ? sel.value : '';
+            const assignedBundles = empCode ? records.filter(r => r.empCode === empCode) : [];
+            const list = empCode ? getExaminerHistory(empCode) : [];
+            if (!list.length) return showToast('Nothing to Export', 'Select an examiner with assigned bundles first.', 'warning');
+            const first = assignedBundles[0] || list[0];
+            const examName = getExamName();
+            const aoa = [
+                ["SCTR's Pune Institute of Computer Technology, Pune -43", '', '', '', '', '', '', `Examiner Code: ${first.empCode}`],
+                ['Central Assessment Program'],
+                ...(examName ? [[examName]] : []),
+                ["EXAMINER'S ISSUE SHEET"],
+                [],
+                [`Name of the examiner: ${first.evaluatorName}`, '', '', '', '', `Branch: ${first.className} (${first.branch})`],
+                ['Name of the college: Pune Institute of Computer Technology, Pune -43', '', '', '', '', `Bundle Numbers: ${assignedBundles.map(r => r.bundleNo).join(', ')}`],
+                [`Subject: ${first.subject}`],
+                [],
+                ['Date', 'Bundle Number', 'QTY', 'Issue Time', "Examiner's Sign", 'Return Time', 'Receivers Sign', 'Remark if any'],
+                ...list.map(r => [
+                    formatShortDate(r.issueTime || r.returnTime),
+                    r.bundleNo,
+                    r.qty || 35,
+                    formatShortTime(r.issueTime),
+                    '',
+                    formatShortTime(r.returnTime),
+                    '',
+                    r.remarks ? `${r.remark} (${r.remarks})` : (r.remark || 'Pending')
+                ])
+            ];
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Issue Sheet');
+            XLSX.writeFile(wb, `Examiner_Issue_Sheet_${first.empCode}.xlsx`);
+            showToast('Issue Sheet Exported', `Saved Examiner_Issue_Sheet_${first.empCode}.xlsx`, 'success');
+        }
+
+        function exportAllIssueSheetsExcel() {
+            if (!records.length) return showToast('Nothing to Export', 'Load demo data or import a file first.', 'warning');
+            const map = new Map();
+            records.forEach(r => {
+                if (!map.has(r.empCode)) map.set(r.empCode, []);
+                map.get(r.empCode).push(r);
+            });
+            const wb = XLSX.utils.book_new();
+            map.forEach((assignedBundles, empCode) => {
+                const list = getExaminerHistory(empCode);
+                const first = assignedBundles[0] || list[0];
+                const examName = getExamName();
+                const aoa = [
+                    ["SCTR's Pune Institute of Computer Technology, Pune -43", '', '', '', '', '', '', `Examiner Code: ${first.empCode}`],
+                    ['Central Assessment Program'],
+                    ...(examName ? [[examName]] : []),
+                    ["EXAMINER'S ISSUE SHEET"],
+                    [],
+                    [`Name of the examiner: ${first.evaluatorName}`, '', '', '', '', `Branch: ${first.className} (${first.branch})`],
+                    ['Name of the college: Pune Institute of Computer Technology, Pune -43', '', '', '', '', `Bundle Numbers: ${assignedBundles.map(r => r.bundleNo).join(', ')}`],
+                    [`Subject: ${first.subject}`],
+                    [],
+                    ['Date', 'Bundle Number', 'QTY', 'Issue Time', "Examiner's Sign", 'Return Time', 'Receivers Sign', 'Remark if any'],
+                    ...list.map(r => [
+                        formatShortDate(r.issueTime || r.returnTime),
+                        r.bundleNo,
+                        r.qty || 35,
+                        formatShortTime(r.issueTime),
+                        '',
+                        formatShortTime(r.returnTime),
+                        '',
+                        r.remarks ? `${r.remark} (${r.remarks})` : (r.remark || 'Pending')
+                    ])
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                const sheetName = String(empCode).replace(/[\\/?*[\]:]/g, '').slice(0, 31) || 'Examiner';
+                XLSX.utils.book_append_sheet(wb, ws, sheetName);
+            });
+            const dateStr = getLocalDateStr(new Date());
+            XLSX.writeFile(wb, `All_Examiner_Issue_Sheets_${dateStr}.xlsx`);
+            showToast('All Issue Sheets Exported', `Saved ${map.size} examiner sheets to All_Examiner_Issue_Sheets_${dateStr}.xlsx`, 'success');
+        }
+
+        function buildAllIssueSheetsHTML() {
+            const map = new Map();
+            records.forEach(r => {
+                if (!map.has(r.empCode)) map.set(r.empCode, []);
+                map.get(r.empCode).push(r);
+            });
+            let pageIndex = 1;
+            const pages = [];
+            map.forEach((assignedBundles, empCode) => {
+                const list = getExaminerHistory(empCode);
+                const first = assignedBundles[0] || list[0];
+                const rows = list.map(r => {
+                    const dateStr = formatShortDate(r.issueTime || r.returnTime) || '';
+                    const qty = r.qty || 35;
+                    const issueT = formatShortTime(r.issueTime);
+                    const returnT = formatShortTime(r.returnTime);
+                    const remarkText = r.remarks ? `${r.remark} (${r.remarks})` : (r.remark || 'Pending');
+                    return `<tr>
+                        <td style="border:1px solid #000;padding:6px;text-align:center;font-size:12px;">${escapeHtml(dateStr)}</td>
+                        <td style="border:1px solid #000;padding:6px;text-align:center;font-size:12px;font-weight:bold;">${escapeHtml(r.bundleNo)}</td>
+                        <td style="border:1px solid #000;padding:6px;text-align:center;font-size:12px;">${escapeHtml(qty)}</td>
+                        <td style="border:1px solid #000;padding:6px;text-align:center;font-size:12px;">${escapeHtml(issueT)}</td>
+                        <td style="border:1px solid #000;padding:6px;font-size:12px;"></td>
+                        <td style="border:1px solid #000;padding:6px;text-align:center;font-size:12px;">${escapeHtml(returnT)}</td>
+                        <td style="border:1px solid #000;padding:6px;font-size:12px;"></td>
+                        <td style="border:1px solid #000;padding:6px;font-size:12px;">${escapeHtml(remarkText)}</td>
+                    </tr>`;
+                });
+                while (rows.length < 10) {
+                    rows.push(`<tr>
+                        <td style="border:1px solid #000;height:28px;">&nbsp;</td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                    </tr>`);
+                }
+                const pageBreak = pageIndex < map.size
+                    ? 'page-break-after:always;break-after:page;'
+                    : '';
+                const examName = getExamName();
+                pages.push(`<div style="font-family:'Times New Roman',serif;color:#000;padding:24px 32px;${pageBreak}">
+                    <div style="text-align:right;font-size:12px;font-weight:bold;margin-bottom:4px;">Examiner Code: <span style="text-decoration:underline;">${escapeHtml(first.empCode)}</span></div>
+                    <div style="text-align:center;margin-bottom:14px;">
+                        <div style="font-size:12px;">SCTR's Pune Institute of Computer Technology, Pune -43</div>
+                        <div style="font-size:18px;font-weight:bold;margin:2px 0;">Central Assessment Program</div>
+                        ${examName ? `<div style="font-size:13px;font-weight:bold;margin:2px 0;">${escapeHtml(examName)}</div>` : ''}
+                        <div style="font-size:13px;font-weight:bold;">EXAMINER'S ISSUE SHEET</div>
+                    </div>
+                    <table style="width:100%;border:none;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
+                        <tr>
+                            <td style="border:none;padding:2px 0;">Name of the examiner: <strong style="text-transform:uppercase;">${escapeHtml(first.evaluatorName)}</strong></td>
+                            <td style="border:none;padding:2px 0;text-align:right;">Branch: <strong>${escapeHtml(first.className)} (${escapeHtml(first.branch)})</strong></td>
+                        </tr>
+                        <tr>
+                            <td style="border:none;padding:2px 0;">Name of the college: <strong>Pune Institute of Computer Technology, Pune -43</strong></td>
+                            <td style="border:none;padding:2px 0;text-align:right;">Bundle Numbers: <strong>${escapeHtml(assignedBundles.map(r => r.bundleNo).join(', '))}</strong></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="border:none;padding:2px 0;">Subject: <strong>${escapeHtml(first.subject)}</strong></td>
+                        </tr>
+                    </table>
+                    <table style="width:100%;border-collapse:collapse;margin-top:6px;">
+                        <thead>
+                            <tr>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:12%;">Date</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:13%;">Bundle Number</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:7%;">QTY</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:11%;">Issue Time</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:14%;">Examiner's Sign</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:11%;">Return Time</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:14%;">Receivers Sign</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:18%;">Remark if any</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows.join('')}</tbody>
+                    </table>
+                    <table style="width:100%;border:none;border-collapse:collapse;margin-top:36px;font-size:12px;font-weight:bold;">
+                        <tr>
+                            <td style="border:none;vertical-align:bottom;">CAP Director<br>PICT, Pune</td>
+                            <td style="border:none;text-align:right;vertical-align:bottom;">${pageIndex}</td>
+                        </tr>
+                    </table>
+                </div>${pageIndex < map.size ? '<br clear="all" style="page-break-before:always;break-before:page;">' : ''}`);
+                pageIndex++;
+            });
+            return pages.join('');
+        }
+
+        function exportAllIssueSheetsWord() {
+            if (!records.length) return showToast('Nothing to Export', 'Load demo data or import a file first.', 'warning');
+            const bodyHtml = buildAllIssueSheetsHTML();
+            const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="utf-8"><title>Examiner Issue Sheets</title>
+                <style>@page { size: A4 landscape; margin: 12mm; }</style>
+                </head><body>${bodyHtml}</body></html>`;
+            const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = getLocalDateStr(new Date());
+            a.href = url;
+            a.download = `All_Examiner_Issue_Sheets_${dateStr}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Word File Downloaded', `Saved All_Examiner_Issue_Sheets_${dateStr}.doc`, 'success');
+        }
+
+        function exportAllIssueSheetsPDF() {
+            if (!records.length) return showToast('Nothing to Export', 'Load demo data or import a file first.', 'warning');
+            const bodyHtml = buildAllIssueSheetsHTML();
+            const win = window.open('', '_blank');
+            if (!win) return showToast('Popup Blocked', 'Please allow popups to generate the PDF.', 'warning');
+            win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>All Examiner Issue Sheets</title>
+                <style>
+                    @page { size: A4 landscape; margin: 8mm; }
+                    body { margin: 0; background: #fff; }
+                </style></head><body>${bodyHtml}</body></html>`);
+            win.document.close();
+            win.focus();
+            setTimeout(() => { win.print(); }, 350);
+            showToast('PDF Ready', 'Choose "Save as PDF" in the print dialog to download all sheets.', 'info');
+        }
+
+        function exportToExcel() {
+            if (!records.length) return showToast('Nothing to Export', 'Load demo data or import a file first.', 'warning');
+            const rows = records.map(r => ({ 'Employee Code': r.empCode, 'Evaluator Name': r.evaluatorName, 'Subject Name': r.subject, 'Branch': r.branch, 'Class': r.className, 'Bundle Number': r.bundleNo, 'Status': r.status, 'Remark': r.remark, 'Issue Time': formatDateTime(r.issueTime), 'Return Time': formatDateTime(r.returnTime), 'Notes': r.remarks || '' }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'CAP Ledger');
+            XLSX.writeFile(wb, `CAP_Center_Report_${getLocalDateStr(new Date())}.xlsx`);
+        }
+
+        function exportDailyCompletedExcel() {
+            const list = getDailyCompletedList();
+            if (!list.length) return showToast('Nothing to Export', 'No completed bundles for selected date.', 'warning');
+            const ws = XLSX.utils.json_to_sheet(list.map(r => ({ 'Employee Code': r.empCode, 'Evaluator Name': r.evaluatorName, 'Bundle Number': r.bundleNo, 'Remark': 'Completed', 'Return Time': formatDateTime(r.returnTime) })));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Daily Completed');
+            XLSX.writeFile(wb, `Daily_Completed_${getLocalDateStr(new Date())}.xlsx`);
+        }
+
+        function exportPendingStaffExcel() {
+            const list = getPendingStaffList();
+            if (!list.length) return showToast('Nothing to Export', 'No pending staff found.', 'warning');
+            const ws = XLSX.utils.json_to_sheet(list.map(s => ({ 'Employee Code': s.empCode, 'Evaluator Name': s.evaluatorName, 'Pending Count': s.bundles.length, 'Pending Bundles': s.bundles.join(', ') })));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Pending Staff');
+            XLSX.writeFile(wb, `Pending_Staff_${getLocalDateStr(new Date())}.xlsx`);
+        }
+
+        function exportNotReportedStaffExcel() {
+            const list = getNotReportedStaffList();
+            if (!list.length) return showToast('Nothing to Export', 'All assigned staff have reported!', 'info');
+            const ws = XLSX.utils.json_to_sheet(list.map(s => ({
+                'Employee Code': s.empCode,
+                'Evaluator Name': s.evaluatorName,
+                'Branch': s.branch,
+                'Class': s.className,
+                'Subject': s.subject,
+                'Assigned Bundles': s.bundles.length,
+                'Bundle Numbers': s.bundles.join(', ')
+            })));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Not Reported Staff');
+            XLSX.writeFile(wb, `Not_Reported_Staff_${getLocalDateStr(new Date())}.xlsx`);
+            showToast('Report Exported', `Saved Not_Reported_Staff_${getLocalDateStr(new Date())}.xlsx`, 'success');
+        }
+
+        function printReport(which) {
+            document.body.classList.remove('print-daily', 'print-pending', 'print-sheet', 'print-not-reported');
+            if (which === 'daily') document.body.classList.add('print-daily');
+            if (which === 'pending') document.body.classList.add('print-pending');
+            if (which === 'sheet') document.body.classList.add('print-sheet');
+            if (which === 'not-reported') document.body.classList.add('print-not-reported');
+            window.print();
+            setTimeout(() => document.body.classList.remove('print-daily', 'print-pending', 'print-sheet', 'print-not-reported'), 500);
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                showToast('Library Missing', 'Excel parser (SheetJS) failed to load. Check your internet connection.', 'error');
+                event.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const sheetName = wb.SheetNames[0];
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: '' });
+                    if (!rows.length) {
+                        showToast('Empty File', 'No rows were found in the uploaded sheet.', 'warning');
+                        return;
+                    }
+                    const normalizeRemarkLocal = (val, fallback = 'Pending') => {
+                        const s = String(val || '').trim().toLowerCase();
+                        if (s === 'completed' || s === 'complete' || s === 'done' || s === 'returned') return 'Completed';
+                        if (s === 'pending') return 'Pending';
+                        return fallback;
+                    };
+                    const getVal = (row, keys) => {
+                        const map = {};
+                        Object.keys(row).forEach(k => { map[k.trim().toLowerCase()] = row[k]; });
+                        for (const k of keys) {
+                            const v = map[k.toLowerCase()];
+                            if (v !== undefined && String(v).trim() !== '') return String(v).trim();
+                        }
+                        return '';
+                    };
+                    let autoEmp = records.length + 1;
+                    let autoBdl = records.length + 101;
+                    let addedCount = 0;
+                    rows.forEach((row, idx) => {
+                        const name = getVal(row, ['Evaluator Name', 'Name of the examiner', 'Examiner Name', 'Name', 'Evaluator', 'Staff Name']);
+                        if (!name) return;
+                        const empCode = getVal(row, ['Employee Code', 'Emp Code', 'Examiner Code', 'Code']) || `EMP${String(autoEmp++).padStart(3, '0')}`;
+                        const rawB = getVal(row, ['Assigned Bundle Numbers', 'Bundle Numbers', 'Bundle Number', 'Bundle No', 'Bundle #', 'Bundles']) || '1';
+                        const list = /^\d+$/.test(rawB) && parseInt(rawB, 10) <= 50
+                            ? Array.from({ length: parseInt(rawB, 10) }, () => `BDL-${autoBdl++}`)
+                            : rawB.split(/[,;|]+/).map(s => s.trim()).filter(Boolean);
+                        const remark = normalizeRemarkLocal(getVal(row, ['Remark', 'Remarks', 'Remark if any', 'Status']), 'Pending');
+                        const subject = getVal(row, ['Subject Name', 'Subject']) || 'General';
+                        const branch = getVal(row, ['Branch', 'Department', 'Dept']) || 'Engineering';
+                        const className = getVal(row, ['Class', 'Year']) || 'FE';
+                        const qty = parseInt(getVal(row, ['QTY', 'Qty', 'Quantity', 'Scripts']), 10) || 35;
+                        list.forEach(bundleNo => {
+                            records.push({
+                                id: `${empCode}-${bundleNo}-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+                                empCode,
+                                evaluatorName: name,
+                                subject,
+                                branch,
+                                className,
+                                bundleNo,
+                                qty,
+                                status: remark === 'Completed' ? 'Returned' : 'Pending',
+                                remark,
+                                issueTime: null,
+                                returnTime: null,
+                                remarks: ''
+                            });
+                            addedCount++;
+                        });
+                    });
+                    if (!addedCount) {
+                        showToast('No Matching Columns', 'Could not find "Evaluator Name" or "Name" column in the file.', 'warning');
+                        return;
+                    }
+                    saveToStorage();
+                    refreshAllViews();
+                    switchTab('dashboard');
+                    showToast('Import Successful', `Imported ${addedCount} bundle record(s) from ${file.name}.`, 'success');
+                } catch (err) {
+                    console.error('Excel import error:', err);
+                    showToast('File Error', err?.message || 'Unable to parse file.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function downloadSampleTemplate() {
+            const ws = XLSX.utils.json_to_sheet([{ 'Employee Code': 'EMP001', 'Evaluator Name': 'Dr. Rajesh Kulkarni', 'Subject Name': 'Data Structures', 'Branch': 'Computer', 'Class': 'SE', 'Assigned Bundle Numbers': 'BDL-101, BDL-102', 'Remark': 'Pending' }]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Template');
+            XLSX.writeFile(wb, 'CAP_Bundle_Import_Template.xlsx');
+        }
+
+        function loadDemoData() {
+            const now = Date.now(), hr = 3600000;
+            records = [
+                { id: 'd1', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: 'BDL-101', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 28 * hr).toISOString(), returnTime: new Date(now - 2 * hr).toISOString(), remarks: 'All OK' },
+                { id: 'd2', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: 'BDL-102', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 5 * hr).toISOString(), returnTime: null, remarks: '' },
+                { id: 'd3', empCode: 'EMP002', evaluatorName: 'Prof. Sneha Deshmukh', subject: 'DBMS', branch: 'Computer', className: 'TE', bundleNo: 'BDL-103', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 10 * hr).toISOString(), returnTime: null, remarks: '' },
+                { id: 'd4', empCode: 'EMP003', evaluatorName: 'Dr. Amit Patil', subject: 'Thermodynamics', branch: 'Mechanical', className: 'SE', bundleNo: 'BDL-104', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 36 * hr).toISOString(), returnTime: new Date(now - 1 * hr).toISOString(), remarks: '' }
+            ];
+            saveToStorage();
+            refreshAllViews();
+            switchTab('dashboard');
+            showToast('Demo Data Loaded', 'Loaded sample evaluators and bundles.', 'success');
+        }
+
+        function promptClearData() {
+            showConfirm('Clear All Data?', 'Delete all saved evaluators and bundles?', () => {
+                records = []; activityLogs = []; transactionHistory = [];
+                localStorage.removeItem(STORAGE_KEY_RECORDS);
+                localStorage.removeItem(STORAGE_KEY_LOGS);
+                localStorage.removeItem(STORAGE_KEY_HISTORY);
+                if (cloudUrl) pushLocalToCloud(false);
+                refreshAllViews();
+                showToast('Data Cleared', 'All data has been reset.', 'info');
+            });
+        }
+
+        function bootApp() {
+            updateClock();
+            if (!window.__capClockInterval) window.__capClockInterval = setInterval(updateClock, 1000);
+            try {
+                initTabs();
+                initModals();
+                loadFromStorage();
+                const dailyInput = document.getElementById('report-daily-date');
+                if (dailyInput && !dailyInput.value) dailyInput.value = getLocalDateStr(new Date());
+                refreshAllViews();
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootApp);
+        else bootApp();
+    </script>
+</body>
+</html>
