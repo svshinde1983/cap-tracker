@@ -974,7 +974,8 @@
                 `Subject: ${rec.subject || ''}`,
                 `Class: ${rec.className || ''}`,
                 `Bundle Number: ${rec.bundleNo}`,
-                `Time: ${formatDateTime(timeIso)}`
+                `Issue Time: ${formatDateTime(rec.issueTime || timeIso)}`,
+                `Return Time: ${rec.returnTime ? formatDateTime(rec.returnTime) : '—'}`
             ];
             if (note) msg.push(`Note: ${note}`);
             const encoded = encodeURIComponent(msg.join('\n'));
