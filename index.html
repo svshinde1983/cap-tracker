@@ -1853,6 +1853,27 @@
             );
         }
 
+        function promptClearData() {
+            showConfirm(
+                'Clear / Reset All Data?',
+                'This will permanently delete all bundle records, activity logs, and transaction history (including synced cloud data). Enter the admin password to continue.',
+                () => {
+                    records = [];
+                    activityLogs = [];
+                    transactionHistory = [];
+                    try {
+                        localStorage.removeItem(STORAGE_KEY_RECORDS);
+                        localStorage.removeItem(STORAGE_KEY_LOGS);
+                        localStorage.removeItem(STORAGE_KEY_HISTORY);
+                    } catch (e) {}
+                    if (cloudUrl) pushLocalToCloud(false);
+                    refreshAllViews();
+                    showToast('Data Cleared', 'All data has been cleared successfully.', 'success');
+                },
+                RESET_ADMIN_PASSWORD
+            );
+        }
+
         function updateKPIs() {
             const evals = new Set(records.map(r => r.empCode)).size;
             const total = records.length;
