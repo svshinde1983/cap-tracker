@@ -966,7 +966,7 @@
         }
 
         function openWhatsAppReceipt(action, rec, timeIso, note = '') {
-            const digits = String(rec.mobile || rec.mobileNo || rec.phone || '').replace(/\D/g, '');
+            const digits = String(rec.mobile || rec.mobileNo || rec.phone || rec.contact || '').replace(/\D/g, '');
             const issueVal = rec.issueTime || (String(action).toLowerCase().includes('issue') ? timeIso : '');
             const returnVal = rec.returnTime || (String(action).toLowerCase().includes('return') ? timeIso : '');
             const msg = [
@@ -985,7 +985,7 @@
                 ? `https://api.whatsapp.com/send?phone=${digits}&text=${encoded}`
                 : `https://api.whatsapp.com/send?text=${encoded}`;
             const win = window.open(url, '_blank');
-            if (!win) {
+            if (!win || win.closed || typeof win.closed === 'undefined') {
                 window.location.href = url;
             }
         }
