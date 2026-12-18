@@ -69,7 +69,6 @@
             }
             #issue-sheet-printable { border: none !important; padding: 0 !important; }
         }
-        /* Classic Examiner's Issue Sheet Table Styling */
         .issue-sheet-table th, .issue-sheet-table td {
             border: 1px solid #334155;
             padding: 6px 8px;
@@ -87,15 +86,15 @@
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-    <!-- Custom Confirmation Modal -->
+    <!-- Custom Confirmation / Password Modal -->
     <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-md w-full p-6">
             <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirm Action</h3>
             <p id="confirm-message" class="text-sm text-slate-600 mb-4">Are you sure you want to proceed?</p>
             <div id="confirm-password-wrapper" class="hidden mb-5">
                 <label for="confirm-password-input" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Enter Admin Password</label>
-                <input type="password" id="confirm-password-input" placeholder="Enter password to confirm reset..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm">
-                <p id="confirm-password-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">Incorrect password. Data was not cleared.</p>
+                <input type="password" id="confirm-password-input" placeholder="Enter password..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none text-sm">
+                <p id="confirm-password-error" class="hidden text-xs font-semibold text-rose-600 mt-1.5">Incorrect password. Access denied.</p>
             </div>
             <div class="flex justify-end gap-3">
                 <button id="confirm-cancel" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
@@ -250,7 +249,7 @@
                     <p class="text-sm text-slate-500 mb-4">Scan a Barcode/QR or type an Employee Code or Bundle # and press Enter.</p>
                     <form id="scan-form" onsubmit="handleScanSubmit(event)" class="space-y-4">
                         <div class="flex flex-col sm:flex-row gap-3">
-                            <input type="text" id="scan-input" autocomplete="off" placeholder="Scan Barcode or type EMP001 / BDL-101..." class="flex-1 px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm font-semibold">
+                            <input type="text" id="scan-input" autocomplete="off" placeholder="Scan Barcode or type EMP001 / 1 / 2..." class="flex-1 px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 outline-none text-sm font-semibold">
                             <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-sm">Find / Scan</button>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -270,7 +269,7 @@
                     </form>
                     <div id="scan-results" class="mt-6 space-y-3">
                         <div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-sm text-slate-500">
-                            Scan a barcode or enter <strong>EMP001</strong> / <strong>BDL-101</strong> to issue or return.
+                            Scan a barcode or enter <strong>EMP001</strong> / bundle number to issue or return.
                         </div>
                     </div>
                 </div>
@@ -288,7 +287,11 @@
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <h2 class="text-lg font-bold text-slate-900">Individual Evaluator Summary</h2>
-                    <input type="text" id="eval-search" oninput="renderEvaluatorSummary()" placeholder="Search evaluator..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none sm:w-64">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="eval-search" oninput="renderEvaluatorSummary()" placeholder="Search evaluator..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none sm:w-64">
+                        <button onclick="exportEvaluatorSummaryExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-sm whitespace-nowrap">Export Excel</button>
+                        <button onclick="exportEvaluatorSummaryPDF()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition shadow-sm whitespace-nowrap">Print / PDF</button>
+                    </div>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse text-sm">
@@ -367,7 +370,7 @@
                 <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">Pending Staff Details Report</h2>
-                        <p class="text-xs text-slate-500">Evaluators with pending or issued bundles.</p>
+                        <p class="text-xs text-slate-500">Evaluators with pending or issued bundles (grouped subjectwise).</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 no-print">
                         <input type="text" id="report-pending-search" oninput="renderReports()" placeholder="Search staff..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
@@ -396,7 +399,7 @@
                                 <th class="py-3 px-4 font-semibold">Subject</th>
                                 <th class="py-3 px-4 font-semibold">Branch / Class</th>
                                 <th class="py-3 px-4 font-semibold text-center">Pending Count</th>
-                                <th class="py-3 px-4 font-semibold">Pending Bundle Numbers</th>
+                                <th class="py-3 px-4 font-semibold">Pending Bundle Numbers (Subjectwise)</th>
                             </tr>
                         </thead>
                         <tbody id="report-pending-body" class="divide-y divide-slate-100"></tbody>
@@ -404,12 +407,11 @@
                 </div>
             </div>
 
-            <!-- Report 3: Not Reported Staff Details -->
             <div id="not-reported-staff-report-card" class="print-card bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">Not Reported Staff Report</h2>
-                        <p class="text-xs text-slate-500">Staff members who have not yet reported or collected any bundle (no Issue OUT entry yet).</p>
+                        <p class="text-xs text-slate-500">Staff members who have not yet reported or collected any bundle (grouped subjectwise).</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 no-print">
                         <input type="text" id="report-not-reported-search" oninput="renderReports()" placeholder="Search staff, subject..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none">
@@ -439,7 +441,7 @@
                                 <th class="py-3 px-4 font-semibold">Class</th>
                                 <th class="py-3 px-4 font-semibold">Subject</th>
                                 <th class="py-3 px-4 font-semibold text-center">Assigned Bundles</th>
-                                <th class="py-3 px-4 font-semibold">Bundle Numbers</th>
+                                <th class="py-3 px-4 font-semibold">Bundle Numbers (Subjectwise)</th>
                             </tr>
                         </thead>
                         <tbody id="report-not-reported-body" class="divide-y divide-slate-100"></tbody>
@@ -517,7 +519,6 @@
 
         <!-- TAB 5: IMPORT / EXPORT & CLOUD SYNC -->
         <section id="tab-import" class="tab-panel hidden space-y-6">
-            <!-- Multi-Phone Live Cloud Sync (Firebase) -->
             <div class="bg-white rounded-2xl border border-indigo-200 shadow-sm p-6 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
@@ -909,6 +910,7 @@
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
+
         function openRemarksModal(id, prefillNote = null) {
             const rec = records.find(r => r.id === id);
             if (!rec) return;
@@ -974,9 +976,6 @@
             }
         }
 
-        // ==========================================
-        // CORE STATE & RENDERING HELPERS
-        // ==========================================
         function getActiveUncompletedBundle(empCode, excludeId = null) {
             return records.find(r =>
                 r.empCode === empCode &&
@@ -1106,7 +1105,6 @@
             rec.returnTime = nowIso;
             if (note !== undefined && note !== '') rec.remarks = note;
 
-            // Update latest open history entry or create one
             const openEntry = [...transactionHistory].reverse().find(t => t.bundleId === rec.id && !t.returnTime);
             if (openEntry) {
                 openEntry.returnTime = nowIso;
@@ -1257,14 +1255,23 @@
             `).join('');
         }
 
-        function renderEvaluatorSummary() {
-            const tbody = document.getElementById('evaluator-summary-body');
-            if (!tbody) return;
+        function getEvaluatorSummaryList() {
             const search = (document.getElementById('eval-search')?.value || '').trim().toLowerCase();
             const map = new Map();
             records.forEach(r => {
                 if (!map.has(r.empCode)) {
-                    map.set(r.empCode, { empCode: r.empCode, evaluatorName: r.evaluatorName, subject: r.subject, branch: r.branch, className: r.className, assigned: 0, issued: 0, returned: 0, pending: 0, completed: 0 });
+                    map.set(r.empCode, {
+                        empCode: r.empCode,
+                        evaluatorName: r.evaluatorName,
+                        subject: r.subject,
+                        branch: r.branch,
+                        className: r.className,
+                        assigned: 0,
+                        issued: 0,
+                        returned: 0,
+                        pending: 0,
+                        completed: 0
+                    });
                 }
                 const e = map.get(r.empCode);
                 e.assigned++;
@@ -1273,7 +1280,13 @@
                 if (r.status === 'Pending') e.pending++;
                 if (r.remark === 'Completed') e.completed++;
             });
-            const list = [...map.values()].filter(e => !search || `${e.empCode} ${e.evaluatorName} ${e.subject}`.toLowerCase().includes(search));
+            return [...map.values()].filter(e => !search || `${e.empCode} ${e.evaluatorName} ${e.subject}`.toLowerCase().includes(search));
+        }
+
+        function renderEvaluatorSummary() {
+            const tbody = document.getElementById('evaluator-summary-body');
+            if (!tbody) return;
+            const list = getEvaluatorSummaryList();
             if (!list.length) {
                 tbody.innerHTML = `<tr><td colspan="10" class="py-8 text-center text-slate-400">No evaluators found.</td></tr>`;
                 return;
@@ -1293,6 +1306,88 @@
                     <td class="py-3 px-4 w-36"><div class="flex items-center gap-2"><div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div><span class="text-xs font-semibold text-slate-600 w-9 text-right">${pct}%</span></div></td>
                 </tr>`;
             }).join('');
+        }
+
+        function exportEvaluatorSummaryExcel() {
+            const list = getEvaluatorSummaryList();
+            if (!list.length) return showToast('Nothing to Export', 'No evaluators found for the current search.', 'warning');
+            const rows = list.map(e => ({
+                'Employee Code': e.empCode,
+                'Evaluator Name': e.evaluatorName,
+                'Subject': e.subject,
+                'Branch': e.branch,
+                'Class': e.className,
+                'Assigned': e.assigned,
+                'Issued': e.issued,
+                'Returned': e.returned,
+                'Pending': e.pending,
+                'Completed': e.completed,
+                'Progress (%)': e.assigned ? Math.round((e.completed / e.assigned) * 100) : 0
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Evaluator Summary');
+            const dateStr = getLocalDateStr(new Date());
+            XLSX.writeFile(wb, `Evaluator_Summary_${dateStr}.xlsx`);
+            showToast('Summary Exported', `Saved Evaluator_Summary_${dateStr}.xlsx`, 'success');
+        }
+
+        function exportEvaluatorSummaryPDF() {
+            const list = getEvaluatorSummaryList();
+            if (!list.length) return showToast('Nothing to Export', 'No evaluators found for the current search.', 'warning');
+            const dateStr = getLocalDateStr(new Date());
+            const examName = getExamName();
+            const rowsHtml = list.map(e => {
+                const pct = e.assigned ? Math.round((e.completed / e.assigned) * 100) : 0;
+                return `<tr>
+                    <td>${escapeHtml(e.empCode)}</td>
+                    <td style="font-weight:bold;">${escapeHtml(e.evaluatorName)}</td>
+                    <td>${escapeHtml(e.subject)}</td>
+                    <td>${escapeHtml(e.branch)} / ${escapeHtml(e.className)}</td>
+                    <td style="text-align:center;font-weight:bold;">${e.assigned}</td>
+                    <td style="text-align:center;">${e.issued}</td>
+                    <td style="text-align:center;">${e.returned}</td>
+                    <td style="text-align:center;">${e.pending}</td>
+                    <td style="text-align:center;font-weight:bold;">${e.completed}</td>
+                    <td style="text-align:center;font-weight:bold;">${pct}%</td>
+                </tr>`;
+            }).join('');
+            const win = window.open('', '_blank');
+            if (!win) return showToast('Popup Blocked', 'Please allow popups to generate the PDF.', 'warning');
+            win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Evaluator Summary - ${dateStr}</title>
+                <style>
+                    @page { size: A4 landscape; margin: 10mm; }
+                    body { font-family: Arial, sans-serif; color: #0f172a; margin: 0; }
+                    h2 { margin: 0 0 4px; font-size: 18px; text-align: center; }
+                    p.sub { margin: 0 0 12px; font-size: 12px; text-align: center; color: #475569; }
+                    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                    th, td { border: 1px solid #334155; padding: 6px 8px; text-align: left; }
+                    th { background: #f1f5f9; font-weight: bold; }
+                </style></head><body>
+                <h2>Individual Evaluator Summary</h2>
+                <p class="sub">${examName ? escapeHtml(examName) + ' &bull; ' : ''}Generated on ${dateStr} &bull; Total Evaluators: ${list.length}</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Emp Code</th>
+                            <th>Evaluator Name</th>
+                            <th>Subject</th>
+                            <th>Branch / Class</th>
+                            <th style="text-align:center;">Assigned</th>
+                            <th style="text-align:center;">Issued</th>
+                            <th style="text-align:center;">Returned</th>
+                            <th style="text-align:center;">Pending</th>
+                            <th style="text-align:center;">Completed</th>
+                            <th style="text-align:center;">Progress</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+                </body></html>`);
+            win.document.close();
+            win.focus();
+            setTimeout(() => { win.print(); }, 300);
+            showToast('PDF Ready', 'Choose "Save as PDF" in the print dialog to download.', 'info');
         }
 
         function setDailyReportDate(mode) {
@@ -1632,9 +1727,7 @@
                         <td style="border:1px solid #000;"></td>
                     </tr>`);
                 }
-                const pageBreak = pageIndex < map.size
-                    ? 'page-break-after:always;break-after:page;'
-                    : '';
+                const pageBreak = pageIndex < map.size ? 'page-break-after:always;break-after:page;' : '';
                 const examName = getExamName();
                 pages.push(`<div style="font-family:'Times New Roman',serif;color:#000;padding:24px 32px;${pageBreak}">
                     <div style="text-align:right;font-size:12px;font-weight:bold;margin-bottom:4px;">Examiner Code: <span style="text-decoration:underline;">____________</span></div>
@@ -1838,7 +1931,6 @@
                         const empCode = getVal(row, ['Employee Code', 'Emp Code', 'Examiner Code', 'Code']) || `EMP${String(autoEmp++).padStart(3, '0')}`;
                         const rawB = getVal(row, ['Assigned Bundle Numbers', 'Bundle Numbers', 'Bundle Number', 'Bundle No', 'Bundle #', 'Bundles']);
                         if (!rawB) return;
-                        // Keep exact bundle numbers as written in Excel (e.g., "1", "2", "3, 4", "BDL-101")
                         const list = rawB.split(/[,;|]+/).map(s => s.trim()).filter(Boolean);
                         const remark = normalizeRemarkLocal(getVal(row, ['Remark', 'Remarks', 'Remark if any', 'Status']), 'Pending');
                         const subject = getVal(row, ['Subject Name', 'Subject']) || 'General';
@@ -1883,7 +1975,7 @@
         }
 
         function downloadSampleTemplate() {
-            const ws = XLSX.utils.json_to_sheet([{ 'Employee Code': 'EMP001', 'Evaluator Name': 'Dr. Rajesh Kulkarni', 'Subject Name': 'Data Structures', 'Branch': 'Computer', 'Class': 'SE', 'Assigned Bundle Numbers': 'BDL-101, BDL-102', 'Remark': 'Pending' }]);
+            const ws = XLSX.utils.json_to_sheet([{ 'Employee Code': 'EMP001', 'Evaluator Name': 'Dr. Rajesh Kulkarni', 'Subject Name': 'Data Structures', 'Branch': 'Computer', 'Class': 'SE', 'Assigned Bundle Numbers': '1, 2', 'Remark': 'Pending' }]);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Template');
             XLSX.writeFile(wb, 'CAP_Bundle_Import_Template.xlsx');
@@ -1892,10 +1984,10 @@
         function loadDemoData() {
             const now = Date.now(), hr = 3600000;
             records = [
-                { id: 'd1', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: 'BDL-101', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 28 * hr).toISOString(), returnTime: new Date(now - 2 * hr).toISOString(), remarks: 'All OK' },
-                { id: 'd2', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: 'BDL-102', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 5 * hr).toISOString(), returnTime: null, remarks: '' },
-                { id: 'd3', empCode: 'EMP002', evaluatorName: 'Prof. Sneha Deshmukh', subject: 'DBMS', branch: 'Computer', className: 'TE', bundleNo: 'BDL-103', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 10 * hr).toISOString(), returnTime: null, remarks: '' },
-                { id: 'd4', empCode: 'EMP003', evaluatorName: 'Dr. Amit Patil', subject: 'Thermodynamics', branch: 'Mechanical', className: 'SE', bundleNo: 'BDL-104', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 36 * hr).toISOString(), returnTime: new Date(now - 1 * hr).toISOString(), remarks: '' }
+                { id: 'd1', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: '1', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 28 * hr).toISOString(), returnTime: new Date(now - 2 * hr).toISOString(), remarks: 'All OK' },
+                { id: 'd2', empCode: 'EMP001', evaluatorName: 'Dr. Rajesh Kulkarni', subject: 'Data Structures', branch: 'Computer', className: 'SE', bundleNo: '2', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 5 * hr).toISOString(), returnTime: null, remarks: '' },
+                { id: 'd3', empCode: 'EMP002', evaluatorName: 'Prof. Sneha Deshmukh', subject: 'DBMS', branch: 'Computer', className: 'TE', bundleNo: '3', status: 'Issued', remark: 'Pending', issueTime: new Date(now - 10 * hr).toISOString(), returnTime: null, remarks: '' },
+                { id: 'd4', empCode: 'EMP003', evaluatorName: 'Dr. Amit Patil', subject: 'Thermodynamics', branch: 'Mechanical', className: 'SE', bundleNo: '4', status: 'Returned', remark: 'Completed', issueTime: new Date(now - 36 * hr).toISOString(), returnTime: new Date(now - 1 * hr).toISOString(), remarks: '' }
             ];
             saveToStorage();
             refreshAllViews();
