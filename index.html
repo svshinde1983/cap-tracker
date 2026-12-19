@@ -366,7 +366,7 @@
                         <div class="flex flex-wrap items-center gap-2">
                             <select id="filter-status" onchange="renderMasterTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
                                 <option value="ALL">All Statuses</option>
-                                <option value="Pending">Pending</option>
+                                <option value="Pending">Pending (Not Issued)</option>
                                 <option value="Issued">Issued (OUT)</option>
                                 <option value="Returned">Returned (IN)</option>
                             </select>
@@ -375,27 +375,39 @@
                                 <option value="Pending">Remark: Pending</option>
                                 <option value="Completed">Remark: Completed</option>
                             </select>
+                            <select id="filter-branch" onchange="renderMasterTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                                <option value="ALL">All Branches</option>
+                            </select>
+                            <select id="filter-class" onchange="renderMasterTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
+                                <option value="ALL">All Classes</option>
+                            </select>
                         </div>
                     </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse text-xs">
-                            <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase border-b border-slate-200">
+                    <div class="overflow-x-hidden">
+                        <table class="w-full table-fixed text-left border-collapse text-xs leading-snug">
+                            <thead class="bg-slate-50 text-slate-600 text-[10px] uppercase tracking-tight border-b border-slate-200">
                                 <tr>
-                                    <th class="py-3 px-3">Emp</th>
-                                    <th class="py-3 px-3">Evaluator</th>
-                                    <th class="py-3 px-3">Mobile</th>
-                                    <th class="py-3 px-3">Subject</th>
-                                    <th class="py-3 px-3">Br / Cls</th>
-                                    <th class="py-3 px-3">Bundle #</th>
-                                    <th class="py-3 px-3">Status</th>
-                                    <th class="py-3 px-3">Remark</th>
-                                    <th class="py-3 px-3">Out Time</th>
-                                    <th class="py-3 px-3">In Time</th>
-                                    <th class="py-3 px-3 text-right">Action</th>
+                                    <th class="py-2 px-1 font-semibold w-[6%]">Emp</th>
+                                    <th class="py-2 px-1 font-semibold w-[13%]">Evaluator</th>
+                                    <th class="py-2 px-1 font-semibold w-[9%]">Mobile</th>
+                                    <th class="py-2 px-1 font-semibold w-[8%]">Sub Code</th>
+                                    <th class="py-2 px-1 font-semibold w-[12%]">Subject</th>
+                                    <th class="py-2 px-1 font-semibold w-[9%]">Br / Cls</th>
+                                    <th class="py-2 px-1 font-semibold w-[6%]">Bdl</th>
+                                    <th class="py-2 px-1 font-semibold w-[5%]">Sts</th>
+                                    <th class="py-2 px-1 font-semibold w-[7%]">Rmk</th>
+                                    <th class="py-2 px-1 font-semibold w-[8%]">Out</th>
+                                    <th class="py-2 px-1 font-semibold w-[8%]">In</th>
+                                    <th class="py-2 px-1 font-semibold w-[5%]">Dur</th>
+                                    <th class="py-2 px-1 font-semibold text-right w-[4%]">Act</th>
                                 </tr>
                             </thead>
                             <tbody id="master-table-body" class="divide-y divide-slate-100"></tbody>
                         </table>
+                    </div>
+                    <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 text-xs text-slate-500 flex items-center justify-between">
+                        <span id="table-count-label">Showing 0 of 0 records</span>
+                        <span id="save-mode-label">Auto-saved locally</span>
                     </div>
                 </div>
             </section>
@@ -408,19 +420,23 @@
                             <h2 class="text-lg font-bold text-slate-900">Scan / Entry Desk</h2>
                             <span id="backdate-indicator" class="hidden text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200">Backdate Mode ON</span>
                         </div>
-                        <form onsubmit="handleScanSubmit(event)" class="flex flex-col sm:flex-row gap-2">
-                            <input type="text" id="scan-input" autocomplete="off" placeholder="Scan EMP Code, Name, Subject, or Bundle #..." class="flex-1 px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 outline-none text-sm font-semibold">
-                            <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-sm">Find / Scan</button>
+                        <form onsubmit="handleScanSubmit(event)" class="space-y-3">
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" id="scan-input" autocomplete="off" placeholder="Scan or type Emp Code, Evaluator Name, or Bundle #..." class="flex-1 px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 outline-none text-sm font-semibold">
+                                <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-sm">Find / Scan</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <input type="text" id="scan-remarks" placeholder="Optional note (e.g. All OK)..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none">
+                                <div id="backdate-wrapper" class="hidden">
+                                    <input type="datetime-local" id="scan-backdate-input" class="w-full px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50/40 text-sm outline-none">
+                                </div>
+                            </div>
                         </form>
-                        <div id="backdate-wrapper" class="hidden">
-                            <label for="scan-backdate-input" class="block text-xs font-semibold text-amber-700 uppercase tracking-wider mb-1.5">Backdate / Time (Previous Dates)</label>
-                            <input type="datetime-local" id="scan-backdate-input" class="w-full sm:w-auto px-3.5 py-2 rounded-xl border border-amber-300 bg-amber-50 text-sm outline-none focus:border-amber-500">
-                        </div>
                         <div id="scan-results" class="space-y-3 pt-2"></div>
                     </div>
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 h-fit">
                         <h3 class="text-sm font-bold text-slate-900 mb-3">Recent Activity</h3>
-                        <div id="activity-log" class="space-y-2.5 max-h-[420px] overflow-y-auto"></div>
+                        <div id="activity-log" class="space-y-2.5 max-h-[460px] overflow-y-auto"></div>
                     </div>
                 </div>
             </section>
@@ -897,11 +913,11 @@
                     </div>
                 </div>
 
-                <!-- Danger Zone -->
-                <div class="bg-rose-50 rounded-2xl border border-rose-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <!-- Reset / Clear All Data -->
+                <div class="bg-white rounded-2xl border border-rose-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h3 class="text-sm font-bold text-rose-900">Danger Zone</h3>
-                        <p class="text-xs text-rose-700">Clear all evaluation, moderation, and activity log records.</p>
+                        <h3 class="text-base font-bold text-rose-900">Clear All Bundle Data</h3>
+                        <p class="text-xs text-rose-700">Deletes all evaluation bundles, moderation bundles, and activity logs (keeps login accounts).</p>
                     </div>
                     <button onclick="promptClearData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shrink-0">Clear All Data</button>
                 </div>
@@ -911,51 +927,109 @@
 
     <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
         <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
-            CAP Center Bundle Tracking System • Role-Based Login &amp; Live Tracking
+            CAP Center Bundle Tracking System • Offline + Multi-Phone Cloud Sync
         </div>
     </footer>
 
     <script>
+        const DEFAULT_FIREBASE_URL = 'https://cap-tracker-4b51b-default-rtdb.asia-southeast1.firebasedatabase.app';
+        const DEFAULT_CENTER_ID = 'pict_cap_2026';
+        const ADMIN_USERNAME = 'admin';
+        const ADMIN_PASSWORD = 'cap@2026';
+        const DEFAULT_USER_PASSWORD = 'pict123';
+
         const STORAGE_KEY_RECORDS = 'cap_tracker_records_v1';
         const STORAGE_KEY_MODERATION = 'cap_tracker_moderation_v1';
         const STORAGE_KEY_LOGS = 'cap_tracker_logs_v1';
         const STORAGE_KEY_USERS = 'cap_tracker_users_v1';
-        const STORAGE_KEY_SESSION = 'cap_tracker_session_v1';
         const STORAGE_KEY_SETTINGS = 'cap_tracker_settings_v1';
         const STORAGE_KEY_EXAM_NAME = 'cap_tracker_exam_name_v1';
-
-        const DEFAULT_FIREBASE_URL = 'https://cap-tracker-4b51b-default-rtdb.asia-southeast1.firebasedatabase.app';
-        const DEFAULT_CENTER_ID = 'pict_cap_2026';
-
-        const ADMIN_USERNAME = 'admin';
-        const ADMIN_PASSWORD = 'cap@2026';
-        const DEFAULT_USER_PASSWORD = 'pict123';
+        const STORAGE_KEY_SESSION = 'cap_tracker_session_v1';
 
         let records = [];
         let moderationRecords = [];
         let activityLogs = [];
         let appUsers = [];
-        let appSettings = {
-            backdateMode: false,
-            signaturePad: false,
-            whatsappSlip: false
-        };
-        let pendingSigAction = null;
+        let appSettings = { backdateMode: false, signaturePad: false, whatsappSlip: false };
         let currentUser = null;
-        let activeRemarksId = null;
-        let confirmCallback = null;
         let viewingMyPortal = false;
+        let activeRemarksId = null;
+        let pendingSigAction = null;
+        let confirmCallback = null;
         let isPushingToCloud = false;
         let lastLocalWriteAt = 0;
+        let localUpdatedAt = '';
 
         function escapeHtml(str) {
-            return String(str ?? '').replace(/[&<>"']/g, m => ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            }[m]));
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function updateRemark(id, newRemark) {
+            const rec = records.find(r => String(r.id) === String(id));
+            if (!rec) return;
+            rec.remark = newRemark === 'Completed' ? 'Completed' : 'Pending';
+            if (Array.isArray(rec.history) && rec.history.length > 0) {
+                rec.history[rec.history.length - 1].remark = rec.remark;
+            }
+            saveToStorage();
+            pushToCloud();
+            refreshAllViews();
+            showToast('Remark Updated', `${rec.bundleNo} set to ${rec.remark}.`, 'info');
+        }
+
+        function getActiveUncompletedBundle(empCode, excludeId = null) {
+            const code = String(empCode || '').trim().toLowerCase();
+            return records.find(r =>
+                String(r.empCode || '').trim().toLowerCase() === code &&
+                String(r.id) !== String(excludeId) &&
+                (r.status === 'Issued' || (r.status === 'Returned' && r.remark !== 'Completed'))
+            ) || null;
+        }
+
+        function handleScanSubmit(e) {
+            e.preventDefault();
+            const q = document.getElementById('scan-input').value.trim();
+            if (!q) {
+                document.getElementById('scan-results').innerHTML = '';
+                return;
+            }
+            renderScanResults(q);
+        }
+
+        function renderScanResults(query) {
+            const container = document.getElementById('scan-results');
+            if (!container) return;
+            const q = String(query || '').toLowerCase();
+            const matches = records.filter(r =>
+                String(r.empCode || '').toLowerCase().includes(q) ||
+                String(r.bundleNo || '').toLowerCase().includes(q) ||
+                String(r.evaluatorName || '').toLowerCase().includes(q) ||
+                String(r.subject || '').toLowerCase().includes(q)
+            );
+            if (!matches.length) {
+                container.innerHTML = `<div class="p-5 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700">No records found matching <strong>${escapeHtml(query)}</strong>.</div>`;
+                return;
+            }
+            const prefillNote = (document.getElementById('scan-remarks')?.value || '').trim();
+            container.innerHTML = matches.map(r => {
+                const isCompleted = r.status === 'Returned' && r.remark === 'Completed';
+                const isBlocked = isCompleted || (r.status !== 'Issued' && !!getActiveUncompletedBundle(r.empCode, r.id));
+                const issueBtn = `<button onclick="issueBundle('${r.id}')" ${isBlocked ? 'disabled' : ''} class="px-4 py-2 rounded-xl ${isBlocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'} text-xs font-bold transition">${isCompleted ? 'Completed' : (r.status === 'Returned' ? 'Re-Issue' : 'Issue OUT')}</button>`;
+                const returnBtn = `<button onclick="openRemarksModal('${r.id}', '${escapeHtml(prefillNote).replace(/'/g, "\\'")}')" ${isBlocked ? 'disabled' : ''} class="px-4 py-2 rounded-xl ${isBlocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-xs font-bold transition">Return IN</button>`;
+                return `<div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="font-mono font-bold text-slate-900">${escapeHtml(r.bundleNo)}</span>
+                            ${getStatusBadge(r.status)}
+                            ${getRemarkBadge(r.remark)}
+                        </div>
+                        <p class="text-xs text-slate-600 mt-1">${escapeHtml(r.evaluatorName)} (${escapeHtml(r.empCode)}) • ${escapeHtml(r.subject)}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        ${r.status === 'Issued' ? returnBtn : `${issueBtn}${returnBtn}`}
+                    </div>
+                </div>`;
+            }).join('');
         }
 
         function getUserRoles(user) {
@@ -1200,12 +1274,13 @@
         async function pushToCloud() {
             try {
                 lastLocalWriteAt = Date.now();
+                localUpdatedAt = new Date().toISOString();
                 isPushingToCloud = true;
                 saveToStorage();
                 const res = await fetch(getFirebaseEndpoint(), {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ records, moderationRecords, activityLogs, appUsers, settings: appSettings, examName: getExamName(), updatedAt: new Date().toISOString() })
+                    body: JSON.stringify({ records, moderationRecords, activityLogs, appUsers, settings: appSettings, examName: getExamName(), updatedAt: localUpdatedAt })
                 });
                 if (res.ok) setCloudStatus(true, 'Live Cloud Sync');
                 else setCloudStatus(false, 'Sync Error');
@@ -1217,7 +1292,7 @@
         }
 
         async function pullFromCloud(showMsg = false) {
-            if (!showMsg && (isPushingToCloud || Date.now() - lastLocalWriteAt < 6000)) {
+            if (!showMsg && isPushingToCloud) {
                 return;
             }
             try {
@@ -1225,6 +1300,10 @@
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const data = await res.json();
                 if (data && typeof data === 'object') {
+                    // Never overwrite newer local changes with older or equal cloud data
+                    if (!showMsg && localUpdatedAt && data.updatedAt && new Date(data.updatedAt) <= new Date(localUpdatedAt)) {
+                        return;
+                    }
                     if (Array.isArray(data.records)) records = data.records.filter(Boolean);
                     if (Array.isArray(data.moderationRecords)) moderationRecords = data.moderationRecords.filter(Boolean);
                     ensureRecordIds();
@@ -1236,6 +1315,7 @@
                         if (examInput) examInput.value = data.examName;
                         try { localStorage.setItem(STORAGE_KEY_EXAM_NAME, data.examName); } catch (e) {}
                     }
+                    if (data.updatedAt) localUpdatedAt = data.updatedAt;
                     saveToStorage();
                     applySettingsUI();
                     refreshAllViews();
@@ -1589,6 +1669,10 @@
         function issueBundle(id) {
             const rec = records.find(r => String(r.id) === String(id));
             if (!rec) return;
+            if (rec.remark === 'Completed') {
+                showToast('Already Completed', `Bundle ${rec.bundleNo} is already marked Completed and cannot be issued again.`, 'warning');
+                return;
+            }
             if (hasIssuedBundle(records, rec.empCode)) {
                 showToast('Already Issued', `${rec.evaluatorName} already has an issued bundle. Return it first.`, 'warning');
                 return;
@@ -1719,30 +1803,6 @@
         }
 
         // SEARCH & RENDERING
-        function handleScanSubmit(e) {
-            e.preventDefault();
-            const q = document.getElementById('scan-input').value.trim().toLowerCase();
-            const container = document.getElementById('scan-results');
-            if (!q) { container.innerHTML = ''; return; }
-            const matches = records.filter(r => `${r.empCode} ${r.evaluatorName} ${r.bundleNo} ${r.subject}`.toLowerCase().includes(q));
-            container.innerHTML = matches.length ? matches.map(r => {
-                const locked = r.status !== 'Issued' && hasIssuedBundle(records, r.empCode);
-                const isReissue = r.status === 'Returned' && r.remark === 'Pending';
-                return `
-                <div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <span class="font-mono font-bold text-slate-900">${escapeHtml(r.bundleNo)}</span> ${getStatusBadge(r.status)} ${getRemarkBadge(r.remark)}
-                        <p class="text-xs text-slate-600 mt-1">${escapeHtml(r.evaluatorName)} (${escapeHtml(r.empCode)}) • ${escapeHtml(r.subject)}</p>
-                    </div>
-                    <div class="flex gap-2">
-                        ${r.status !== 'Issued' ? `<button ${locked ? 'disabled title="Return the currently issued bundle first"' : `onclick="issueBundle('${r.id}')"`} class="px-4 py-2 rounded-xl text-xs font-bold ${locked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : (isReissue ? 'bg-indigo-600 hover:bg-indigo-700 text-white' : 'bg-amber-500 hover:bg-amber-600 text-white')}">${isReissue ? 'Reissue OUT' : 'Issue OUT'}</button>` : ''}
-                        ${r.status === 'Issued' ? `<button onclick="openRemarksModal('${r.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Return IN</button>` : ''}
-                    </div>
-                </div>
-                `;
-            }).join('') : `<div class="p-4 rounded-xl bg-rose-50 text-rose-700 text-sm">No matching bundles found.</div>`;
-        }
-
         function handleModScanSubmit(e) {
             e.preventDefault();
             const q = document.getElementById('mod-scan-input').value.trim().toLowerCase();
@@ -1774,37 +1834,55 @@
         function renderMasterTable() {
             const tbody = document.getElementById('master-table-body');
             if (!tbody) return;
-            const q = (document.getElementById('table-search')?.value || '').toLowerCase();
-            const fs = document.getElementById('filter-status')?.value || 'ALL';
-            const fr = document.getElementById('filter-remark')?.value || 'ALL';
-            const list = records.filter(r => {
-                if (fs !== 'ALL' && r.status !== fs) return false;
-                if (fr !== 'ALL' && r.remark !== fr) return false;
-                return `${r.empCode} ${r.evaluatorName} ${r.mobile || ''} ${r.subject} ${r.branch} ${r.className} ${r.bundleNo}`.toLowerCase().includes(q);
+            const search = (document.getElementById('table-search')?.value || '').trim().toLowerCase();
+            const fStatus = document.getElementById('filter-status')?.value || 'ALL';
+            const fRemark = document.getElementById('filter-remark')?.value || 'ALL';
+            const fBranch = document.getElementById('filter-branch')?.value || 'ALL';
+            const fClass = document.getElementById('filter-class')?.value || 'ALL';
+
+            const filtered = records.filter(r => {
+                if (fStatus !== 'ALL' && r.status !== fStatus) return false;
+                if (fRemark !== 'ALL' && r.remark !== fRemark) return false;
+                if (fBranch !== 'ALL' && r.branch !== fBranch) return false;
+                if (fClass !== 'ALL' && r.className !== fClass) return false;
+                if (!search) return true;
+                return `${r.empCode} ${r.evaluatorName} ${r.subjectCode || ''} ${r.subject} ${r.branch} ${r.className} ${r.bundleNo}`.toLowerCase().includes(search);
             });
-            tbody.innerHTML = list.length ? list.map(r => {
-                const locked = r.status !== 'Issued' && hasIssuedBundle(records, r.empCode);
-                const isReissue = r.status === 'Returned' && r.remark === 'Pending';
-                return `
-                <tr class="hover:bg-slate-50">
-                    <td class="py-2.5 px-3 font-mono font-semibold text-indigo-700">${escapeHtml(r.empCode)}</td>
-                    <td class="py-2.5 px-3 font-medium">${escapeHtml(r.evaluatorName)}</td>
-                    <td class="py-2.5 px-3 font-mono text-slate-600">${escapeHtml(r.mobile || '—')}</td>
-                    <td class="py-2.5 px-3">${escapeHtml(r.subject)}</td>
-                    <td class="py-2.5 px-3">${escapeHtml(r.branch)} / ${escapeHtml(r.className)}</td>
-                    <td class="py-2.5 px-3 font-mono font-bold">${escapeHtml(r.bundleNo)}</td>
-                    <td class="py-2.5 px-3">${getStatusBadge(r.status)}</td>
-                    <td class="py-2.5 px-3">${getRemarkBadge(r.remark)}</td>
-                    <td class="py-2.5 px-3">${formatDateTime(r.issueTime)}</td>
-                    <td class="py-2.5 px-3">${formatDateTime(r.returnTime)}</td>
-                    <td class="py-2.5 px-3 text-right">
-                        ${r.status === 'Issued'
-                            ? `<button onclick="openRemarksModal('${r.id}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold">IN</button>`
-                            : `<button ${locked ? 'disabled title="Return the currently issued bundle first"' : `onclick="issueBundle('${r.id}')"`} class="px-2.5 py-1 rounded font-semibold ${locked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : (isReissue ? 'bg-indigo-600 text-white' : 'bg-amber-500 text-white')}">${isReissue ? 'Reissue' : 'OUT'}</button>`}
+
+            const countLabel = document.getElementById('table-count-label');
+            if (countLabel) countLabel.textContent = `Showing ${filtered.length} of ${records.length} records`;
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-slate-400">No matching records found.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(r => {
+                const isCompleted = r.status === 'Returned' && r.remark === 'Completed';
+                const blocked = isCompleted || (r.status !== 'Issued' && !!getActiveUncompletedBundle(r.empCode, r.id));
+                const actionBtn = r.status === 'Issued'
+                    ? `<button onclick="openRemarksModal('${r.id}')" class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition whitespace-nowrap">IN</button>`
+                    : `<button onclick="issueBundle('${r.id}')" ${blocked ? 'disabled' : ''} class="px-1.5 py-0.5 rounded ${blocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'} text-[10px] font-semibold transition whitespace-nowrap">${isCompleted ? 'Done' : (r.status === 'Returned' ? 'Re' : 'OUT')}</button>`;
+                return `<tr class="hover:bg-slate-50 transition">
+                    <td class="py-1.5 px-1 font-mono text-[11px] font-semibold text-indigo-700 break-words">${escapeHtml(r.empCode)}</td>
+                    <td class="py-1.5 px-1 font-medium text-slate-900 break-words">${escapeHtml(r.evaluatorName)}</td>
+                    <td class="py-1.5 px-1 text-[10px] font-mono text-slate-600 break-all">${escapeHtml(r.mobile || '—')}</td>
+                    <td class="py-1.5 px-1 font-mono text-[10px] font-semibold text-indigo-800 break-words">${escapeHtml(r.subjectCode || r.subject_code || r['Subject Code'] || '—')}</td>
+                    <td class="py-1.5 px-1 text-slate-700 break-words">${escapeHtml(r.subject)}</td>
+                    <td class="py-1.5 px-1 text-slate-600 break-words">${escapeHtml(r.branch)}/${escapeHtml(r.className)}</td>
+                    <td class="py-1.5 px-1 font-mono text-[11px] font-bold text-slate-900 break-words">${escapeHtml(r.bundleNo)}</td>
+                    <td class="py-1.5 px-1">${getStatusBadge(r.status)}</td>
+                    <td class="py-1.5 px-1">
+                        <select onchange="updateRemark('${r.id}', this.value)" class="w-full px-0.5 py-0.5 rounded border border-slate-300 text-[10px] font-semibold bg-white outline-none">
+                            <option value="Pending" ${r.remark === 'Pending' ? 'selected' : ''}>Pend</option>
+                            <option value="Completed" ${r.remark === 'Completed' ? 'selected' : ''}>Done</option>
+                        </select>
                     </td>
-                </tr>
-                `;
-            }).join('') : `<tr><td colspan="11" class="py-8 text-center text-slate-400">No records found. Upload an Excel file in Import / Export.</td></tr>`;
+                    <td class="py-1.5 px-1 text-[10px] text-slate-600 break-words">${formatDateTime(r.issueTime)}</td>
+                    <td class="py-1.5 px-1 text-[10px] text-slate-600 break-words">${formatDateTime(r.returnTime)}</td>
+                    <td class="py-1.5 px-1 text-[10px] font-medium text-slate-700 break-words">${calcDuration(r.issueTime, r.returnTime)}</td>
+                    <td class="py-1.5 px-1 text-right">${actionBtn}</td>
+                </tr>`;
+            }).join('');
         }
 
         function renderModTable() {
@@ -1905,14 +1983,14 @@
             const bOpts = `<option value="ALL">All Branches</option>` + branches.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
             const cOpts = `<option value="ALL">All Classes</option>` + classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
 
-            ['report-pending-branch', 'report-nr-branch'].forEach(id => {
+            ['filter-branch', 'report-pending-branch', 'report-nr-branch'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 const prev = el.value;
                 el.innerHTML = bOpts;
                 if (branches.includes(prev)) el.value = prev;
             });
-            ['report-pending-class', 'report-nr-class'].forEach(id => {
+            ['filter-class', 'report-pending-class', 'report-nr-class'].forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 const prev = el.value;
@@ -2478,12 +2556,21 @@
         function renderActivityLog() {
             const el = document.getElementById('activity-log');
             if (!el) return;
-            el.innerHTML = activityLogs.length ? activityLogs.slice(0, 15).map(l => `
-                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                    <div class="flex justify-between font-bold text-slate-800"><span>${escapeHtml(l.action)}</span><span class="font-mono text-indigo-600">${escapeHtml(l.bundleNo)}</span></div>
+            el.innerHTML = activityLogs.length ? activityLogs.slice(0, 20).map(l => {
+                const rec = records.find(r => r.empCode === l.empCode && String(r.bundleNo) === String(l.bundleNo));
+                const waBtn = (appSettings.whatsappSlip && rec)
+                    ? `<button onclick='openWhatsAppReceipt(${JSON.stringify({ evaluatorName: rec.evaluatorName, empCode: rec.empCode, bundleNo: rec.bundleNo, subject: rec.subject, className: rec.className || "", mobile: rec.mobile || "", issueTime: rec.issueTime || "", returnTime: rec.returnTime || "" })}, ${JSON.stringify(l.action)}, ${JSON.stringify(l.time)})' class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold">WhatsApp Receipt</button>`
+                    : '';
+                return `
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                    <div class="flex justify-between font-bold text-slate-800">
+                        <span>${escapeHtml(l.action)} — ${escapeHtml(l.bundleNo)}</span>
+                        <span class="text-slate-400 font-normal">${formatShortTime(l.time)}</span>
+                    </div>
                     <div class="text-slate-600 mt-0.5">${escapeHtml(l.evaluatorName)} (${escapeHtml(l.empCode)})</div>
-                </div>
-            `).join('') : `<p class="py-6 text-center text-slate-400 text-xs">No activity recorded yet.</p>`;
+                    ${waBtn}
+                </div>`;
+            }).join('') : `<p class="py-6 text-center text-slate-400 text-xs">No activity recorded yet.</p>`;
         }
 
         // EXCEL IMPORT & EXPORT
@@ -2629,11 +2716,27 @@
             });
         }
 
-        function showConfirm(title, message, onOk) {
-            document.getElementById('confirm-title').textContent = title;
-            document.getElementById('confirm-message').textContent = message;
-            confirmCallback = onOk;
+        function showConfirm(title, message, onConfirm) {
+            const titleEl = document.getElementById('confirm-title');
+            const msgEl = document.getElementById('confirm-message');
             const modal = document.getElementById('confirm-modal');
+            if (titleEl) titleEl.textContent = title;
+            if (msgEl) msgEl.textContent = message;
+            confirmCallback = onConfirm;
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function openRemarksModal(id, prefillNote = null) {
+            const rec = records.find(r => String(r.id) === String(id));
+            if (!rec) return;
+            activeRemarksId = id;
+            document.getElementById('remarks-bundle-info').textContent = `Bundle ${rec.bundleNo} — ${rec.evaluatorName} (${rec.empCode})`;
+            document.getElementById('remarks-select').value = rec.remark === 'Pending' ? 'Pending' : 'Completed';
+            document.getElementById('remarks-input').value = prefillNote !== null ? prefillNote : (rec.remarks || '');
+            const modal = document.getElementById('remarks-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
@@ -2759,7 +2862,7 @@
             applySettingsUI();
             refreshAllViews();
             pullFromCloud(false);
-            setInterval(() => pullFromCloud(false), 5000);
+            setInterval(() => pullFromCloud(false), 2000);
             document.addEventListener('visibilitychange', () => {
                 if (!document.hidden) pullFromCloud(false);
             });
