@@ -433,6 +433,36 @@
                             </div>
                         </form>
                         <div id="scan-results" class="space-y-3 pt-2"></div>
+
+                        <!-- Today's Issue OUT & Return IN Transactions -->
+                        <div class="pt-4 border-t border-slate-200 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-900">Today's Transactions (<span id="today-tx-date">--</span>)</h3>
+                                    <p class="text-[11px] text-slate-500">All Issue OUT and Return IN entries for the current date.</p>
+                                </div>
+                                <div class="flex items-center gap-2 text-xs font-semibold">
+                                    <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">OUT: <strong id="today-out-count">0</strong></span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">IN: <strong id="today-in-count">0</strong></span>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto rounded-xl border border-slate-200">
+                                <table class="w-full text-left border-collapse text-xs">
+                                    <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase border-b border-slate-200">
+                                        <tr>
+                                            <th class="py-2.5 px-3">Time</th>
+                                            <th class="py-2.5 px-3">Action</th>
+                                            <th class="py-2.5 px-3">Bundle #</th>
+                                            <th class="py-2.5 px-3">Evaluator</th>
+                                            <th class="py-2.5 px-3">Subject</th>
+                                            <th class="py-2.5 px-3">Remark</th>
+                                            <th class="py-2.5 px-3 text-right">Quick Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="today-tx-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
                     </div>
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 h-fit">
                         <h3 class="text-sm font-bold text-slate-900 mb-3">Recent Activity</h3>
@@ -1706,67 +1736,58 @@
             else doIssue(null);
         }
 
-        function openRemarksModal(id) {
-            const rec = records.find(r => String(r.id) === String(id));
-            if (!rec) return;
-            activeRemarksId = id;
-            document.getElementById('remarks-bundle-info').textContent = `Bundle ${rec.bundleNo} — ${rec.evaluatorName} (${rec.empCode})`;
-            document.getElementById('remarks-select').value = 'Completed';
-            document.getElementById('remarks-input').value = '';
-            const modal = document.getElementById('remarks-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
         function closeRemarksModal() {
+            const modal = document.getElementById('remarks-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
             activeRemarksId = null;
-            document.getElementById('remarks-modal').classList.add('hidden');
-            document.getElementById('remarks-modal').classList.remove('flex');
         }
 
         function confirmRemarksReturn() {
             const rec = records.find(r => String(r.id) === String(activeRemarksId));
-            if (rec) {
-                const remarkVal = document.getElementById('remarks-select').value;
-                const noteVal = document.getElementById('remarks-input').value.trim();
-                const doReturn = (sigData) => {
-                    const ts = getActionTimestamp();
-                    rec.status = 'Returned';
-                    rec.remark = remarkVal;
-                    rec.returnTime = ts;
-                    rec.remarks = noteVal;
-                    if (sigData) rec.returnSignature = sigData;
-                    if (!Array.isArray(rec.history)) rec.history = [];
-                    const lastEntry = rec.history[rec.history.length - 1];
-                    if (lastEntry && !lastEntry.returnTime) {
-                        lastEntry.returnTime = ts;
-                        lastEntry.returnSignature = sigData || null;
-                        lastEntry.remark = remarkVal;
-                        lastEntry.remarks = noteVal;
-                    } else {
-                        rec.history.push({
-                            issueTime: rec.issueTime || null,
-                            returnTime: ts,
-                            issueSignature: rec.issueSignature || null,
-                            returnSignature: sigData || null,
-                            remark: remarkVal,
-                            remarks: noteVal
-                        });
-                    }
-                    const actionLabel = `Return (IN) - ${rec.remark}`;
-                    logActivity(actionLabel, rec.empCode, rec.evaluatorName, rec.bundleNo);
-                    saveToStorage();
-                    pushToCloud();
-                    refreshAllViews();
-                    showToast('Bundle Returned', `${rec.bundleNo} marked ${rec.remark}.`, 'success');
-                    if (appSettings.whatsappSlip) openWhatsAppReceipt(rec, actionLabel, ts);
-                };
+            if (!rec) {
                 closeRemarksModal();
-                if (appSettings.signaturePad) openSigModal('Evaluator Sign - Return (IN)', doReturn);
-                else doReturn(null);
                 return;
             }
+            const selectedRemark = document.getElementById('remarks-select')?.value === 'Pending' ? 'Pending' : 'Completed';
+            const noteText = (document.getElementById('remarks-input')?.value || '').trim();
+            const doReturn = (sigData) => {
+                const ts = getActionTimestamp();
+                rec.status = 'Returned';
+                rec.remark = selectedRemark;
+                rec.returnTime = ts;
+                rec.remarks = noteText;
+                if (sigData) rec.returnSignature = sigData;
+                if (!Array.isArray(rec.history)) rec.history = [];
+                if (rec.history.length > 0 && !rec.history[rec.history.length - 1].returnTime) {
+                    const last = rec.history[rec.history.length - 1];
+                    last.returnTime = ts;
+                    last.returnSignature = sigData || null;
+                    last.remark = selectedRemark;
+                    last.remarks = noteText;
+                } else {
+                    rec.history.push({
+                        issueTime: rec.issueTime || ts,
+                        returnTime: ts,
+                        issueSignature: rec.issueSignature || null,
+                        returnSignature: sigData || null,
+                        remark: selectedRemark,
+                        remarks: noteText
+                    });
+                }
+                const actionLabel = `Return (IN) - ${rec.remark}`;
+                logActivity(actionLabel, rec.empCode, rec.evaluatorName, rec.bundleNo);
+                saveToStorage();
+                pushToCloud();
+                refreshAllViews();
+                showToast('Bundle Returned', `${rec.bundleNo} marked ${rec.remark}.`, 'success');
+                if (appSettings.whatsappSlip) openWhatsAppReceipt(rec, actionLabel, ts);
+            };
             closeRemarksModal();
+            if (appSettings.signaturePad) openSigModal('Evaluator Sign - Return (IN)', doReturn);
+            else doReturn(null);
         }
 
         function issueModBundle(id) {
@@ -1845,42 +1866,48 @@
                 if (fRemark !== 'ALL' && r.remark !== fRemark) return false;
                 if (fBranch !== 'ALL' && r.branch !== fBranch) return false;
                 if (fClass !== 'ALL' && r.className !== fClass) return false;
-                if (!search) return true;
-                return `${r.empCode} ${r.evaluatorName} ${r.subjectCode || ''} ${r.subject} ${r.branch} ${r.className} ${r.bundleNo}`.toLowerCase().includes(search);
+                if (search) {
+                    const hay = `${r.empCode || ''} ${r.evaluatorName || ''} ${r.mobile || ''} ${r.subjectCode || ''} ${r.subject || ''} ${r.branch || ''} ${r.className || ''} ${r.bundleNo || ''}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
             });
 
             const countLabel = document.getElementById('table-count-label');
             if (countLabel) countLabel.textContent = `Showing ${filtered.length} of ${records.length} records`;
+
             if (!filtered.length) {
-                tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-slate-400">No matching records found.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-slate-400">No matching bundle records found.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = filtered.map(r => {
                 const isCompleted = r.status === 'Returned' && r.remark === 'Completed';
-                const blocked = isCompleted || (r.status !== 'Issued' && !!getActiveUncompletedBundle(r.empCode, r.id));
-                const actionBtn = r.status === 'Issued'
-                    ? `<button onclick="openRemarksModal('${r.id}')" class="px-1.5 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-semibold transition whitespace-nowrap">IN</button>`
-                    : `<button onclick="issueBundle('${r.id}')" ${blocked ? 'disabled' : ''} class="px-1.5 py-0.5 rounded ${blocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'} text-[10px] font-semibold transition whitespace-nowrap">${isCompleted ? 'Done' : (r.status === 'Returned' ? 'Re' : 'OUT')}</button>`;
-                return `<tr class="hover:bg-slate-50 transition">
-                    <td class="py-1.5 px-1 font-mono text-[11px] font-semibold text-indigo-700 break-words">${escapeHtml(r.empCode)}</td>
-                    <td class="py-1.5 px-1 font-medium text-slate-900 break-words">${escapeHtml(r.evaluatorName)}</td>
-                    <td class="py-1.5 px-1 text-[10px] font-mono text-slate-600 break-all">${escapeHtml(r.mobile || '—')}</td>
-                    <td class="py-1.5 px-1 font-mono text-[10px] font-semibold text-indigo-800 break-words">${escapeHtml(r.subjectCode || r.subject_code || r['Subject Code'] || '—')}</td>
-                    <td class="py-1.5 px-1 text-slate-700 break-words">${escapeHtml(r.subject)}</td>
-                    <td class="py-1.5 px-1 text-slate-600 break-words">${escapeHtml(r.branch)}/${escapeHtml(r.className)}</td>
-                    <td class="py-1.5 px-1 font-mono text-[11px] font-bold text-slate-900 break-words">${escapeHtml(r.bundleNo)}</td>
-                    <td class="py-1.5 px-1">${getStatusBadge(r.status)}</td>
-                    <td class="py-1.5 px-1">
-                        <select onchange="updateRemark('${r.id}', this.value)" class="w-full px-0.5 py-0.5 rounded border border-slate-300 text-[10px] font-semibold bg-white outline-none">
-                            <option value="Pending" ${r.remark === 'Pending' ? 'selected' : ''}>Pend</option>
-                            <option value="Completed" ${r.remark === 'Completed' ? 'selected' : ''}>Done</option>
+                const isLocked = !isCompleted && r.status !== 'Issued' && !!getActiveUncompletedBundle(r.empCode, r.id);
+                const actionBtn = isCompleted
+                    ? `<span class="text-[10px] font-bold text-emerald-600">Done</span>`
+                    : (r.status === 'Issued'
+                        ? `<button onclick="openRemarksModal('${r.id}')" class="px-2 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold">IN</button>`
+                        : `<button ${isLocked ? 'disabled title="Return active bundle first"' : `onclick="issueBundle('${r.id}')"`} class="px-2 py-1 rounded text-[10px] font-bold ${isLocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'}">OUT</button>`);
+                return `<tr class="hover:bg-slate-50">
+                    <td class="py-2 px-1 font-mono font-semibold text-indigo-700 truncate">${escapeHtml(r.empCode)}</td>
+                    <td class="py-2 px-1 font-medium text-slate-800 truncate" title="${escapeHtml(r.evaluatorName)}">${escapeHtml(r.evaluatorName)}</td>
+                    <td class="py-2 px-1 font-mono text-slate-600 truncate">${escapeHtml(r.mobile || '—')}</td>
+                    <td class="py-2 px-1 font-mono text-slate-600 truncate">${escapeHtml(r.subjectCode || '—')}</td>
+                    <td class="py-2 px-1 text-slate-700 truncate" title="${escapeHtml(r.subject)}">${escapeHtml(r.subject)}</td>
+                    <td class="py-2 px-1 text-slate-600 truncate">${escapeHtml(r.branch)}/${escapeHtml(r.className)}</td>
+                    <td class="py-2 px-1 font-mono font-bold text-slate-900 truncate">${escapeHtml(r.bundleNo)}</td>
+                    <td class="py-2 px-1">${getStatusBadge(r.status)}</td>
+                    <td class="py-2 px-1">
+                        <select onchange="updateRemark('${r.id}', this.value)" class="text-[10px] font-semibold rounded border border-slate-200 bg-white px-1 py-0.5 outline-none">
+                            <option value="Pending" ${r.remark !== 'Completed' ? 'selected' : ''}>Pending</option>
+                            <option value="Completed" ${r.remark === 'Completed' ? 'selected' : ''}>Completed</option>
                         </select>
                     </td>
-                    <td class="py-1.5 px-1 text-[10px] text-slate-600 break-words">${formatDateTime(r.issueTime)}</td>
-                    <td class="py-1.5 px-1 text-[10px] text-slate-600 break-words">${formatDateTime(r.returnTime)}</td>
-                    <td class="py-1.5 px-1 text-[10px] font-medium text-slate-700 break-words">${calcDuration(r.issueTime, r.returnTime)}</td>
-                    <td class="py-1.5 px-1 text-right">${actionBtn}</td>
+                    <td class="py-2 px-1 text-[10px] text-slate-600 truncate">${escapeHtml(formatShortTime(r.issueTime) || '—')}</td>
+                    <td class="py-2 px-1 text-[10px] text-slate-600 truncate">${escapeHtml(formatShortTime(r.returnTime) || '—')}</td>
+                    <td class="py-2 px-1 text-[10px] text-slate-600 truncate">${escapeHtml(calcDuration(r.issueTime, r.returnTime))}</td>
+                    <td class="py-2 px-1 text-right">${actionBtn}</td>
                 </tr>`;
             }).join('');
         }
@@ -2573,14 +2600,118 @@
             }).join('') : `<p class="py-6 text-center text-slate-400 text-xs">No activity recorded yet.</p>`;
         }
 
-        // EXCEL IMPORT & EXPORT
-        function autoAddUserIfMissing(empCode, fullName) {
-            const code = String(empCode || '').trim();
-            if (!code) return false;
-            const exists = appUsers.some(u => String(u.username || '').trim().toLowerCase() === code.toLowerCase());
-            if (exists) return false;
-            appUsers.push({ username: code, name: String(fullName || code).trim(), password: DEFAULT_USER_PASSWORD, role: 'evaluator' });
-            return true;
+        function renderTodayTransactions() {
+            const tbody = document.getElementById('today-tx-body');
+            if (!tbody) return;
+            const todayStr = getLocalDateStr(new Date());
+            const dateLabel = document.getElementById('today-tx-date');
+            if (dateLabel) dateLabel.textContent = formatShortDate(new Date().toISOString());
+
+            const txList = [];
+            records.forEach(r => {
+                const entries = (Array.isArray(r.history) && r.history.length > 0)
+                    ? r.history
+                    : ((r.issueTime || r.returnTime) ? [{ issueTime: r.issueTime, returnTime: r.returnTime, remark: r.remark, remarks: r.remarks }] : []);
+
+                entries.forEach(h => {
+                    if (h.issueTime) {
+                        const d = new Date(h.issueTime);
+                        if (!isNaN(d.getTime()) && getLocalDateStr(d) === todayStr) {
+                            txList.push({
+                                recordId: r.id,
+                                status: r.status,
+                                currentRemark: r.remark,
+                                time: h.issueTime,
+                                ts: d.getTime(),
+                                type: 'OUT',
+                                bundleNo: r.bundleNo,
+                                empCode: r.empCode,
+                                evaluatorName: r.evaluatorName,
+                                subject: r.subject,
+                                remark: 'Issued'
+                            });
+                        }
+                    }
+                    if (h.returnTime) {
+                        const d = new Date(h.returnTime);
+                        if (!isNaN(d.getTime()) && getLocalDateStr(d) === todayStr) {
+                            txList.push({
+                                recordId: r.id,
+                                status: r.status,
+                                currentRemark: r.remark,
+                                time: h.returnTime,
+                                ts: d.getTime(),
+                                type: 'IN',
+                                bundleNo: r.bundleNo,
+                                empCode: r.empCode,
+                                evaluatorName: r.evaluatorName,
+                                subject: r.subject,
+                                remark: h.remark || r.remark || 'Completed'
+                            });
+                        }
+                    }
+                });
+            });
+
+            txList.sort((a, b) => b.ts - a.ts);
+
+            const outCount = txList.filter(t => t.type === 'OUT').length;
+            const inCount = txList.filter(t => t.type === 'IN').length;
+            const outEl = document.getElementById('today-out-count');
+            const inEl = document.getElementById('today-in-count');
+            if (outEl) outEl.textContent = outCount;
+            if (inEl) inEl.textContent = inCount;
+
+            if (!txList.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No Issue OUT or Return IN transactions recorded today.</td></tr>`;
+                return;
+            }
+
+            // Track the latest entry per evaluator so only their newest row shows the clickable action button
+            const seenEvaluators = new Set();
+
+            tbody.innerHTML = txList.map(t => {
+                const evalKey = String(t.empCode || t.evaluatorName || '').trim().toLowerCase();
+                const isLatestForEval = !seenEvaluators.has(evalKey);
+                if (isLatestForEval) seenEvaluators.add(evalKey);
+
+                let quickActionHtml = `<span class="text-slate-300 text-[10px]">—</span>`;
+                if (isLatestForEval) {
+                    const isCompleted = t.status === 'Returned' && t.currentRemark === 'Completed';
+                    if (t.status === 'Issued') {
+                        quickActionHtml = `<button onclick="event.stopPropagation(); openRemarksModal('${t.recordId}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition whitespace-nowrap">Return IN</button>`;
+                    } else if (isCompleted) {
+                        quickActionHtml = `<button onclick="event.stopPropagation(); openTransactionInDesk('${escapeHtml(t.empCode).replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition whitespace-nowrap">Issue Next</button>`;
+                    } else {
+                        const label = t.status === 'Returned' ? 'Re-Issue' : 'Issue OUT';
+                        quickActionHtml = `<button onclick="event.stopPropagation(); issueBundle('${t.recordId}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition whitespace-nowrap">${label}</button>`;
+                    }
+                }
+
+                return `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-2 px-3 font-mono text-slate-600 whitespace-nowrap">${escapeHtml(formatShortTime(t.time))}</td>
+                    <td class="py-2 px-3 whitespace-nowrap">
+                        ${t.type === 'OUT'
+                            ? `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Issue OUT</span>`
+                            : `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800">Return IN</span>`}
+                    </td>
+                    <td class="py-2 px-3 font-mono font-bold text-indigo-700 whitespace-nowrap">${escapeHtml(t.bundleNo)}</td>
+                    <td class="py-2 px-3 text-slate-800 whitespace-nowrap">${escapeHtml(t.evaluatorName)} <span class="text-slate-400 font-mono text-[10px]">(${escapeHtml(t.empCode)})</span></td>
+                    <td class="py-2 px-3 text-slate-600">${escapeHtml(t.subject)}</td>
+                    <td class="py-2 px-3">${t.type === 'IN' ? getRemarkBadge(t.remark) : `<span class="text-slate-400">—</span>`}</td>
+                    <td class="py-2 px-3 text-right whitespace-nowrap">${quickActionHtml}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function openTransactionInDesk(bundleNo) {
+            const input = document.getElementById('scan-input');
+            if (!input) return;
+            input.value = bundleNo;
+            renderScanResults(bundleNo);
+            input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            input.focus();
         }
 
         function handleFileUpload(event) {
@@ -2839,6 +2970,7 @@
             populateReportFilters();
             renderReports();
             renderActivityLog();
+            renderTodayTransactions();
             renderUsersTable();
             if (currentUser && getUserRoles(currentUser).includes('evaluator')) renderEvaluatorPortal();
             const scanVal = document.getElementById('scan-input')?.value.trim();
