@@ -49,8 +49,13 @@
             body.print-notreported #report-card-issuesheet { display: none !important; }
             body.print-issuesheet #report-card-daily,
             body.print-issuesheet #report-card-pending,
-            body.print-issuesheet #report-card-notreported { display: none !important; }
-            #issue-sheet-printable { border: none !important; padding: 0 !important; }
+            body.print-issuesheet #report-card-notreported,
+            body.print-issuesheet #report-card-certificate { display: none !important; }
+            body.print-certificate #report-card-daily,
+            body.print-certificate #report-card-pending,
+            body.print-certificate #report-card-notreported,
+            body.print-certificate #report-card-issuesheet { display: none !important; }
+            #issue-sheet-printable, #certificate-printable { border: none !important; padding: 0 !important; }
         }
     </style>
 </head>
@@ -589,6 +594,7 @@
                                     <th class="py-3 px-2">Emp Code</th>
                                     <th class="py-3 px-2">Evaluator Name</th>
                                     <th class="py-3 px-2">Mobile</th>
+                                    <th class="py-3 px-2">Email</th>
                                     <th class="py-3 px-2">Subject</th>
                                     <th class="py-3 px-2">Bundle #</th>
                                     <th class="py-3 px-2 text-center">QTY</th>
@@ -612,6 +618,7 @@
                             <button type="button" data-report="pending" onclick="switchReportPanel('pending')" class="report-nav-btn text-left whitespace-nowrap lg:whitespace-normal px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 border border-transparent transition">Pending Staff Details Report</button>
                             <button type="button" data-report="notreported" onclick="switchReportPanel('notreported')" class="report-nav-btn text-left whitespace-nowrap lg:whitespace-normal px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 border border-transparent transition">Not Reported Staff Report</button>
                             <button type="button" data-report="issuesheet" onclick="switchReportPanel('issuesheet')" class="report-nav-btn text-left whitespace-nowrap lg:whitespace-normal px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 border border-transparent transition">Examiner's Issue Sheet (Official Format)</button>
+                            <button type="button" data-report="certificate" onclick="switchReportPanel('certificate')" class="report-nav-btn text-left whitespace-nowrap lg:whitespace-normal px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 border border-transparent transition">CAP Evaluation Certificate (Subjectwise)</button>
                         </nav>
                     </aside>
 
@@ -827,6 +834,90 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- 5. CAP Evaluation Certificate (Subjectwise) -->
+                <div id="report-card-certificate" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">CAP Evaluation Certificate (Subjectwise)</h2>
+                            <p class="text-xs text-slate-500">Official evaluation completion certificate per evaluator and subject.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="cert-examiner-search" oninput="populateCertificateDropdown(); renderCertificate();" placeholder="Search evaluator name / EMP ID / subject..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[220px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                            <select id="cert-examiner-select" onchange="renderCertificate()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[220px]">
+                                <option value="">Select Evaluator (Subjectwise)...</option>
+                            </select>
+                            <button onclick="printReport('certificate')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Print / Save PDF</button>
+                            <button onclick="openCertificateMailto()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Open Email App</button>
+                            <button onclick="sendCertificateEmailJS()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Send Email(Auto)(200 Emails Per/M)</button>
+                            <button onclick="exportAllCertificatesWord()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">Download All (Word)</button>
+                            <button onclick="exportAllCertificatesPDF()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Download All (PDF)</button>
+                        </div>
+                    </div>
+
+                    <!-- Printable Certificate Area -->
+                    <div id="certificate-printable" class="p-8 sm:p-12 bg-white text-slate-900">
+                        <div class="border-4 border-double border-slate-800 p-8 sm:p-10 rounded-lg max-w-4xl mx-auto">
+                            <div class="text-center border-b-2 border-slate-800 pb-4 mb-6">
+                                <p class="text-xs font-semibold uppercase tracking-widest text-slate-600">Society for Computer Technology &amp; Research's</p>
+                                <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">Pune Institute of Computer Technology, Pune - 411043</h3>
+                                <p class="text-sm font-bold text-indigo-800 mt-1">Central Assessment Program (CAP Center)</p>
+                                <p id="cert-exam-name-display" class="text-xs font-semibold text-slate-700 mt-1 hidden"></p>
+                            </div>
+
+                            <div class="text-center my-6">
+                                <span class="inline-block px-6 py-1.5 rounded-full border-2 border-slate-800 text-sm sm:text-base font-extrabold uppercase tracking-widest text-slate-900">
+                                    Evaluation Certificate
+                                </span>
+                            </div>
+
+                            <div class="flex justify-between text-xs font-semibold text-slate-600 mb-6">
+                                <span>Ref: PICT/CAP/<span id="cert-ref-year">2026</span>/<span id="cert-emp-code">EMP</span></span>
+                                <span>Date: <strong id="cert-date">--/--/----</strong></span>
+                            </div>
+
+                            <p class="text-sm sm:text-base leading-relaxed text-slate-800 text-justify mb-6">
+                                This is to certify that <strong id="cert-examiner-name" class="uppercase underline decoration-dotted">______________________</strong>
+                                (EMP ID: <strong id="cert-emp-id-text">________</strong>), has successfully completed the assessment / evaluation work
+                                at the CAP Center, SCTR's Pune Institute of Computer Technology, Pune, for the subject
+                                <strong id="cert-subject" class="underline decoration-dotted">______________________</strong>
+                                (<strong id="cert-branch-class">________</strong>) as per the details given below:
+                            </p>
+
+                            <div class="overflow-x-auto mb-8">
+                                <table class="w-full border-collapse text-xs sm:text-sm issue-sheet-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="text-center">Subject</th>
+                                            <th class="text-center">Class / Branch</th>
+                                            <th class="text-center">Bundle Numbers</th>
+                                            <th class="text-center">Completed Bundles</th>
+                                            <th class="text-center">Total Answer Sheets (QTY)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="cert-summary-body"></tbody>
+                                </table>
+                            </div>
+
+                            <p class="text-xs sm:text-sm text-slate-700 italic mb-12">
+                                We sincerely appreciate their valuable contribution, dedication, and timely completion of the examination assessment work.
+                            </p>
+
+                            <div class="grid grid-cols-2 gap-6 pt-6 text-xs sm:text-sm font-bold text-slate-900">
+                                <div>
+                                    <div class="h-10"></div>
+                                    <p class="border-t border-slate-700 inline-block pt-1 px-4">CAP Director</p>
+                                    <p class="text-xs font-normal text-slate-600 mt-0.5">CAP Center, PICT, Pune</p>
+                                </div>
+                                <div class="text-right">
+                                    <div class="h-10"></div>
+                                    <p class="border-t border-slate-700 inline-block pt-1 px-4">Principal / Controller of Exams</p>
+                                    <p class="text-xs font-normal text-slate-600 mt-0.5">PICT, Pune - 411043</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                     </div>
                 </div>
             </section>
@@ -904,6 +995,17 @@
                                 </div>
                                 <input type="checkbox" id="toggle-whatsapp" onchange="updateSettingsFromUI()" class="w-4 h-4 accent-indigo-600">
                             </label>
+                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800">EmailJS Settings (Optional — For Auto Background Emails)</p>
+                                    <p class="text-[11px] text-slate-500">Add your free EmailJS Service ID, Template ID, and Public Key to send emails directly without opening Gmail.</p>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <input type="text" id="setting-emailjs-service" onchange="updateSettingsFromUI()" placeholder="Service ID (e.g. service_xxx)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
+                                    <input type="text" id="setting-emailjs-template" onchange="updateSettingsFromUI()" placeholder="Template ID (e.g. template_xxx)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
+                                    <input type="text" id="setting-emailjs-publickey" onchange="updateSettingsFromUI()" placeholder="Public Key" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
+                                </div>
+                            </div>
                     </div>
                 </div>
 
@@ -1019,7 +1121,7 @@
         let moderationRecords = [];
         let activityLogs = [];
         let appUsers = [];
-        let appSettings = { backdateMode: false, signaturePad: false, whatsappSlip: false, academicYear: '', semester: '', examType: '' };
+        let appSettings = { backdateMode: false, signaturePad: false, whatsappSlip: false, academicYear: '', semester: '', examType: '', emailjsServiceId: '', emailjsTemplateId: '', emailjsPublicKey: '' };
         let currentUser = null;
         let viewingMyPortal = false;
         let confirmCallback = null;
@@ -1266,19 +1368,18 @@
             const ay = document.getElementById('setting-academic-year');
             const sem = document.getElementById('setting-semester');
             const et = document.getElementById('setting-exam-type');
+            const ejS = document.getElementById('setting-emailjs-service');
+            const ejT = document.getElementById('setting-emailjs-template');
+            const ejK = document.getElementById('setting-emailjs-publickey');
             if (tb) tb.checked = !!appSettings.backdateMode;
             if (ts) ts.checked = !!appSettings.signaturePad;
             if (tw) tw.checked = !!appSettings.whatsappSlip;
             if (ay) ay.value = appSettings.academicYear || '';
             if (sem) sem.value = appSettings.semester || '';
             if (et) et.value = appSettings.examType || '';
-            const subtitle = document.getElementById('header-exam-subtitle');
-            if (subtitle) {
-                const sessionParts = [appSettings.examType, appSettings.semester, appSettings.academicYear].filter(Boolean);
-                subtitle.textContent = sessionParts.length
-                    ? `${sessionParts.join(' • ')} • In-Out Ledger & Moderation`
-                    : 'Centralized Assessment Process • In-Out Ledger & Moderation';
-            }
+            if (ejS) ejS.value = appSettings.emailjsServiceId || '';
+            if (ejT) ejT.value = appSettings.emailjsTemplateId || '';
+            if (ejK) ejK.value = appSettings.emailjsPublicKey || '';
             document.getElementById('backdate-wrapper')?.classList.toggle('hidden', !appSettings.backdateMode);
             document.getElementById('backdate-indicator')?.classList.toggle('hidden', !appSettings.backdateMode);
         }
@@ -1290,6 +1391,9 @@
             appSettings.academicYear = document.getElementById('setting-academic-year')?.value || '';
             appSettings.semester = document.getElementById('setting-semester')?.value || '';
             appSettings.examType = document.getElementById('setting-exam-type')?.value || '';
+            appSettings.emailjsServiceId = (document.getElementById('setting-emailjs-service')?.value || '').trim();
+            appSettings.emailjsTemplateId = (document.getElementById('setting-emailjs-template')?.value || '').trim();
+            appSettings.emailjsPublicKey = (document.getElementById('setting-emailjs-publickey')?.value || '').trim();
             applySettingsUI();
             renderIssueSheet();
             saveToStorage();
@@ -2074,12 +2178,13 @@
                     <td class="py-2 px-2"><input value="${escapeHtml(r.empCode)}" onchange="rField('${r.id}','empCode',this.value)" class="w-full px-2 py-1 border rounded"></td>
                     <td class="py-2 px-2"><input value="${escapeHtml(r.evaluatorName)}" onchange="rField('${r.id}','evaluatorName',this.value)" class="w-full px-2 py-1 border rounded"></td>
                     <td class="py-2 px-2"><input value="${escapeHtml(r.mobile || '')}" onchange="rField('${r.id}','mobile',this.value)" class="w-full px-2 py-1 border rounded"></td>
+                    <td class="py-2 px-2"><input type="email" value="${escapeHtml(r.email || '')}" onchange="rField('${r.id}','email',this.value)" placeholder="email@example.com" class="w-full px-2 py-1 border rounded"></td>
                     <td class="py-2 px-2"><input value="${escapeHtml(r.subject)}" onchange="rField('${r.id}','subject',this.value)" class="w-full px-2 py-1 border rounded"></td>
                     <td class="py-2 px-2"><input value="${escapeHtml(r.bundleNo)}" onchange="rField('${r.id}','bundleNo',this.value)" class="w-full px-2 py-1 border rounded font-mono font-bold"></td>
                     <td class="py-2 px-2"><input type="number" min="1" value="${escapeHtml(r.qty || 35)}" onchange="rField('${r.id}','qty',parseInt(this.value,10)||35)" class="w-16 px-2 py-1 border rounded font-mono text-center"></td>
                     <td class="py-2 px-2 text-right"><button onclick="deleteRec('${r.id}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-semibold">Delete</button></td>
                 </tr>
-            `).join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No records.</td></tr>`;
+            `).join('') : `<tr><td colspan="8" class="py-6 text-center text-slate-400">No records.</td></tr>`;
         }
 
         function rField(id, field, val) {
@@ -2264,10 +2369,12 @@
 
             populateSheetExaminerDropdown();
             renderIssueSheet();
+            populateCertificateDropdown();
+            renderCertificate();
         }
 
         function switchReportPanel(reportKey) {
-            const keys = ['daily', 'pending', 'notreported', 'issuesheet'];
+            const keys = ['daily', 'pending', 'notreported', 'issuesheet', 'certificate'];
             keys.forEach(k => {
                 const card = document.getElementById(`report-card-${k}`);
                 if (card) card.classList.toggle('hidden', k !== reportKey);
@@ -2282,6 +2389,304 @@
                 btn.classList.toggle('border-transparent', !active);
                 btn.classList.toggle('font-medium', !active);
             });
+        }
+
+        function populateCertificateDropdown() {
+            const sel = document.getElementById('cert-examiner-select');
+            if (!sel) return;
+            const prev = sel.value;
+            const search = (document.getElementById('cert-examiner-search')?.value || '').trim().toLowerCase();
+
+            // Group all assigned bundles by evaluator + subject
+            const groups = new Map();
+            records.forEach(r => {
+                const sub = (r.subject || '').trim();
+                const key = `${r.empCode}||${sub}`;
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push(r);
+            });
+
+            const map = new Map();
+            groups.forEach((bundles, key) => {
+                // Only include if ALL assigned bundles for this subject are Completed
+                const allCompleted = bundles.length > 0 && bundles.every(r => r.remark === 'Completed');
+                if (!allCompleted) return;
+                const first = bundles[0];
+                const sub = (first.subject || '').trim();
+                const label = sub ? `${first.evaluatorName} (${first.empCode}) — ${sub}` : `${first.evaluatorName} (${first.empCode})`;
+                if (search && !label.toLowerCase().includes(search)) return;
+                map.set(key, label);
+            });
+
+            const opts = [...map.entries()].map(([key, label]) =>
+                `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`
+            ).join('');
+            sel.innerHTML = opts || `<option value="">${search ? 'No Matching Fully Completed Evaluators' : 'No Evaluators Completed All Bundles Yet'}</option>`;
+            if (map.has(prev)) sel.value = prev;
+        }
+
+        function renderCertificate() {
+            const sel = document.getElementById('cert-examiner-select');
+            const selectedKey = sel ? sel.value : '';
+            const [empCode, selectedSubject] = selectedKey.split('||');
+            const assignedBundles = empCode
+                ? records.filter(r => r.empCode === empCode && (selectedSubject === undefined || (r.subject || '').trim() === selectedSubject))
+                : [];
+            const completedBundles = assignedBundles.filter(r => r.remark === 'Completed');
+            const allCompleted = assignedBundles.length > 0 && completedBundles.length === assignedBundles.length;
+            const first = allCompleted ? completedBundles[0] : null;
+            const totalQty = allCompleted ? completedBundles.reduce((sum, r) => sum + (parseInt(r.qty, 10) || 35), 0) : 0;
+
+            const examName = getExamName();
+            const examDisplay = document.getElementById('cert-exam-name-display');
+            if (examDisplay) {
+                examDisplay.textContent = examName;
+                examDisplay.classList.toggle('hidden', !examName);
+            }
+
+            const now = new Date();
+            document.getElementById('cert-ref-year').textContent = now.getFullYear();
+            document.getElementById('cert-date').textContent = formatShortDate(now.toISOString());
+            document.getElementById('cert-emp-code').textContent = first ? first.empCode : 'EMP';
+            document.getElementById('cert-emp-id-text').textContent = first ? first.empCode : '________';
+            document.getElementById('cert-examiner-name').textContent = first ? first.evaluatorName : '______________________';
+            const firstSubCode = first ? (first.subjectCode || first.subject_code || first['Subject Code'] || '') : '';
+            const subjectLabel = first ? (firstSubCode ? `${firstSubCode} - ${first.subject}` : first.subject) : '______________________';
+            document.getElementById('cert-subject').textContent = subjectLabel;
+            document.getElementById('cert-branch-class').textContent = first ? `${first.className} (${first.branch})` : '________';
+
+            const tbody = document.getElementById('cert-summary-body');
+            if (!tbody) return;
+            if (!first) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400">Certificate is only available after an evaluator completes all assigned bundles for the subject.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = `<tr>
+                <td class="text-center font-semibold">${escapeHtml(subjectLabel)}</td>
+                <td class="text-center">${escapeHtml(first.className)} / ${escapeHtml(first.branch)}</td>
+                <td class="text-center font-mono">${escapeHtml(completedBundles.map(r => r.bundleNo).join(', '))}</td>
+                <td class="text-center font-bold">${completedBundles.length} / ${assignedBundles.length}</td>
+                <td class="text-center font-bold">${totalQty}</td>
+            </tr>`;
+        }
+
+        function buildAllCertificatesHTML() {
+            const groups = new Map();
+            records.forEach(r => {
+                const sub = (r.subject || '').trim();
+                const key = `${r.empCode}||${sub}`;
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push(r);
+            });
+
+            // Keep only evaluator + subject groups where ALL assigned bundles are Completed
+            const completedGroups = [];
+            groups.forEach((bundles) => {
+                if (bundles.length > 0 && bundles.every(r => r.remark === 'Completed')) {
+                    completedGroups.push(bundles);
+                }
+            });
+
+            if (!completedGroups.length) return '';
+
+            const now = new Date();
+            const dateStr = formatShortDate(now.toISOString());
+            const yearStr = now.getFullYear();
+            const examName = getExamName();
+
+            return completedGroups.map((completedBundles, idx) => {
+                const first = completedBundles[0];
+                const totalQty = completedBundles.reduce((sum, r) => sum + (parseInt(r.qty, 10) || 35), 0);
+                const firstSubCode = first.subjectCode || first.subject_code || first['Subject Code'] || '';
+                const subjectLabel = firstSubCode ? `${firstSubCode} - ${first.subject}` : first.subject;
+                const bundleNos = completedBundles.map(r => r.bundleNo).join(', ');
+                const pageBreak = idx < completedGroups.length - 1 ? 'page-break-after:always;break-after:page;' : '';
+
+                return `<div style="font-family:'Times New Roman',serif;color:#000;padding:32px;${pageBreak}">
+                    <div style="border:4px double #1e293b;padding:32px 36px;max-width:900px;margin:0 auto;">
+                        <div style="text-align:center;border-bottom:2px solid #1e293b;padding-bottom:14px;margin-bottom:20px;">
+                            <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#475569;">Society for Computer Technology &amp; Research's</div>
+                            <div style="font-size:20px;font-weight:bold;margin-top:4px;">Pune Institute of Computer Technology, Pune - 411043</div>
+                            <div style="font-size:14px;font-weight:bold;color:#3730a3;margin-top:4px;">Central Assessment Program (CAP Center)</div>
+                            ${examName ? `<div style="font-size:12px;font-weight:bold;margin-top:4px;">${escapeHtml(examName)}</div>` : ''}
+                        </div>
+                        <div style="text-align:center;margin:20px 0;">
+                            <span style="display:inline-block;padding:6px 24px;border:2px solid #1e293b;border-radius:999px;font-size:14px;font-weight:bold;text-transform:uppercase;letter-spacing:2px;">Evaluation Certificate</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:bold;color:#475569;margin-bottom:18px;">
+                            <span>Ref: PICT/CAP/${yearStr}/${escapeHtml(first.empCode)}</span>
+                            <span>Date: ${escapeHtml(dateStr)}</span>
+                        </div>
+                        <p style="font-size:14px;line-height:1.7;text-align:justify;margin-bottom:20px;">
+                            This is to certify that <strong style="text-transform:uppercase;">${escapeHtml(first.evaluatorName)}</strong>
+                            (EMP ID: <strong>${escapeHtml(first.empCode)}</strong>), has successfully completed the assessment / evaluation work
+                            at the CAP Center, SCTR's Pune Institute of Computer Technology, Pune, for the subject
+                            <strong>${escapeHtml(subjectLabel)}</strong> (<strong>${escapeHtml(first.className)} (${escapeHtml(first.branch)})</strong>) as per the details given below:
+                        </p>
+                        <table style="width:100%;border-collapse:collapse;margin-bottom:24px;font-size:12px;">
+                            <thead>
+                                <tr>
+                                    <th style="border:1px solid #334155;background:#f1f5f9;padding:8px;text-align:center;">Subject</th>
+                                    <th style="border:1px solid #334155;background:#f1f5f9;padding:8px;text-align:center;">Class / Branch</th>
+                                    <th style="border:1px solid #334155;background:#f1f5f9;padding:8px;text-align:center;">Bundle Numbers</th>
+                                    <th style="border:1px solid #334155;background:#f1f5f9;padding:8px;text-align:center;">Completed Bundles</th>
+                                    <th style="border:1px solid #334155;background:#f1f5f9;padding:8px;text-align:center;">Total Answer Sheets (QTY)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td style="border:1px solid #334155;padding:8px;text-align:center;font-weight:bold;">${escapeHtml(subjectLabel)}</td>
+                                    <td style="border:1px solid #334155;padding:8px;text-align:center;">${escapeHtml(first.className)} / ${escapeHtml(first.branch)}</td>
+                                    <td style="border:1px solid #334155;padding:8px;text-align:center;">${escapeHtml(bundleNos)}</td>
+                                    <td style="border:1px solid #334155;padding:8px;text-align:center;font-weight:bold;">${completedBundles.length} / ${completedBundles.length}</td>
+                                    <td style="border:1px solid #334155;padding:8px;text-align:center;font-weight:bold;">${totalQty}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p style="font-size:12px;font-style:italic;color:#334155;margin-bottom:44px;">
+                            We sincerely appreciate their valuable contribution, dedication, and timely completion of the examination assessment work.
+                        </p>
+                        <table style="width:100%;border:none;border-collapse:collapse;font-size:12px;font-weight:bold;">
+                            <tr>
+                                <td style="border:none;vertical-align:bottom;">
+                                    <span style="border-top:1px solid #334155;padding-top:4px;display:inline-block;">CAP Director</span><br>
+                                    <span style="font-weight:normal;color:#475569;">CAP Center, PICT, Pune</span>
+                                </td>
+                                <td style="border:none;text-align:right;vertical-align:bottom;">
+                                    <span style="border-top:1px solid #334155;padding-top:4px;display:inline-block;">Principal / Controller of Exams</span><br>
+                                    <span style="font-weight:normal;color:#475569;">PICT, Pune - 411043</span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function getSelectedCertificateData() {
+            const sel = document.getElementById('cert-examiner-select');
+            const selectedKey = sel ? sel.value : '';
+            if (!selectedKey) return null;
+            const [empCode, selectedSubject] = selectedKey.split('||');
+            const assignedBundles = records.filter(r => r.empCode === empCode && (selectedSubject === undefined || (r.subject || '').trim() === selectedSubject));
+            const completedBundles = assignedBundles.filter(r => r.remark === 'Completed');
+            if (!assignedBundles.length || completedBundles.length !== assignedBundles.length) return null;
+            const first = completedBundles[0];
+            const totalQty = completedBundles.reduce((sum, r) => sum + (parseInt(r.qty, 10) || 35), 0);
+            const firstSubCode = first.subjectCode || first.subject_code || first['Subject Code'] || '';
+            const subjectLabel = firstSubCode ? `${firstSubCode} - ${first.subject}` : first.subject;
+            const bundleNos = completedBundles.map(r => r.bundleNo).join(', ');
+            const examName = getExamName();
+            return { first, completedBundles, assignedBundles, totalQty, subjectLabel, bundleNos, examName };
+        }
+
+        function openCertificateMailto() {
+            const data = getSelectedCertificateData();
+            if (!data) return showToast('Select Evaluator', 'Please select an evaluator who has completed all assigned bundles.', 'warning');
+            const to = (data.first.email || '').trim();
+            const subject = `CAP Evaluation Certificate - ${data.subjectLabel}${data.examName ? ' (' + data.examName + ')' : ''}`;
+            const body = [
+                `Dear ${data.first.evaluatorName},`,
+                '',
+                `Thank you for successfully completing the evaluation work at the CAP Center, SCTR's Pune Institute of Computer Technology, Pune.`,
+                '',
+                `Subject: ${data.subjectLabel}`,
+                `Class / Branch: ${data.first.className} / ${data.first.branch}`,
+                `Completed Bundles: ${data.completedBundles.length} / ${data.assignedBundles.length} (${data.bundleNos})`,
+                `Total Answer Sheets (QTY): ${data.totalQty}`,
+                '',
+                `Regards,`,
+                `CAP Director`,
+                `PICT, Pune - 411043`
+            ].join('\n');
+            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            window.open(gmailUrl, '_blank');
+            showToast('Gmail Opened', to ? `Draft prepared for ${to} in Gmail.` : 'Draft prepared in Gmail (add evaluator email in Edit Data to pre-fill recipient).', 'info');
+        }
+
+        async function sendCertificateEmailJS() {
+            const data = getSelectedCertificateData();
+            if (!data) return showToast('Select Evaluator', 'Please select an evaluator who has completed all assigned bundles.', 'warning');
+            const to = (data.first.email || '').trim();
+            if (!to) return showToast('Email Missing', 'Please add the evaluator\'s email address in the Edit Data tab first.', 'warning');
+            const { emailjsServiceId, emailjsTemplateId, emailjsPublicKey } = appSettings;
+            if (!emailjsServiceId || !emailjsTemplateId || !emailjsPublicKey) {
+                return showToast('EmailJS Not Configured', 'Enter your Service ID, Template ID, and Public Key in Import / Export → System Preferences.', 'warning');
+            }
+            try {
+                showToast('Sending Email...', `Sending to ${to}`, 'info');
+                const res = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        service_id: emailjsServiceId,
+                        template_id: emailjsTemplateId,
+                        user_id: emailjsPublicKey,
+                        template_params: {
+                            to_email: to,
+                            to_name: data.first.evaluatorName,
+                            emp_code: data.first.empCode,
+                            subject: data.subjectLabel,
+                            branch_class: `${data.first.className} / ${data.first.branch}`,
+                            bundles: data.bundleNos,
+                            completed_count: `${data.completedBundles.length} / ${data.assignedBundles.length}`,
+                            total_qty: data.totalQty,
+                            exam_name: data.examName || 'CAP Evaluation'
+                        }
+                    })
+                });
+                if (!res.ok) throw new Error(await res.text());
+                showToast('Email Sent!', `Certificate email sent directly to ${to}.`, 'success');
+            } catch (err) {
+                showToast('Email Failed', err.message || 'Could not send email via EmailJS.', 'error');
+            }
+        }
+
+        function exportAllCertificatesWord() {
+            const bodyHtml = buildAllCertificatesHTML();
+            if (!bodyHtml) return showToast('Nothing to Export', 'No completed bundles available for certificates yet.', 'warning');
+            const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="utf-8"><title>CAP Evaluation Certificates</title>
+                <style>@page { size: A4 landscape; margin: 12mm; }</style>
+                </head><body>${bodyHtml}</body></html>`;
+            const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = getLocalDateStr(new Date());
+            a.href = url;
+            a.download = `CAP_Evaluation_Certificates_${dateStr}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Word File Downloaded', `Saved CAP_Evaluation_Certificates_${dateStr}.doc`, 'success');
+        }
+
+        function exportAllCertificatesPDF() {
+            const bodyHtml = buildAllCertificatesHTML();
+            if (!bodyHtml) return showToast('Nothing to Export', 'No completed bundles available for certificates yet.', 'warning');
+            const win = window.open('', '_blank');
+            if (!win) return showToast('Popup Blocked', 'Please allow popups to generate the PDF.', 'warning');
+            win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>CAP Evaluation Certificates</title>
+                <style>
+                    @page { size: A4 landscape; margin: 8mm; }
+                    body { margin: 0; background: #fff; }
+                </style></head><body>${bodyHtml}</body></html>`);
+            win.document.close();
+            win.focus();
+            setTimeout(() => { win.print(); }, 350);
+            showToast('PDF Ready', 'Choose "Save as PDF" in the print dialog to download all certificates.', 'info');
+        }
+
+        function printReport(which) {
+            document.body.classList.remove('print-daily', 'print-pending', 'print-notreported', 'print-issuesheet', 'print-certificate');
+            if (which === 'daily') document.body.classList.add('print-daily');
+            if (which === 'pending') document.body.classList.add('print-pending');
+            if (which === 'notreported') document.body.classList.add('print-notreported');
+            if (which === 'issuesheet') document.body.classList.add('print-issuesheet');
+            if (which === 'certificate') document.body.classList.add('print-certificate');
+            window.print();
+            setTimeout(() => document.body.classList.remove('print-daily', 'print-pending', 'print-notreported', 'print-issuesheet', 'print-certificate'), 500);
         }
 
         function populateSheetExaminerDropdown() {
@@ -2849,10 +3254,11 @@
                         const branch = pick(['branch', 'department']) || 'Engineering';
                         const className = pick(['class', 'year']) || 'FE';
                         const mobile = pick(['mobilenumber', 'mobile', 'phone', 'contact']);
+                        const email = pick(['email', 'emailid', 'emailaddress', 'mail']);
                         const qty = parseInt(pick(['qty', 'quantity', 'scripts', 'noofscripts', 'papers', 'count', 'answerbooks']), 10) || 35;
                         if (autoAddUserIfMissing(empCode, name)) usersAdded++;
                         bundleRaw.split(/[,;|]+/).map(s => s.trim()).filter(Boolean).forEach(bundleNo => {
-                            records.push({ id: `${empCode}-${bundleNo}-${Date.now()}-${idx}`, empCode, evaluatorName: name, mobile, subjectCode, subject, branch, className, bundleNo, qty, status: 'Pending', remark: 'Pending', issueTime: null, returnTime: null });
+                            records.push({ id: `${empCode}-${bundleNo}-${Date.now()}-${idx}`, empCode, evaluatorName: name, mobile, email, subjectCode, subject, branch, className, bundleNo, qty, status: 'Pending', remark: 'Pending', issueTime: null, returnTime: null });
                             added++;
                         });
                     });
@@ -2919,6 +3325,7 @@
                     'Emp Code': r.empCode || '',
                     'Evaluator Name': r.evaluatorName || '',
                     'Mobile': r.mobile || '',
+                    'Email': r.email || '',
                     'Subject': r.subject || '',
                     'Bundle #': r.bundleNo || '',
                     'QTY': r.qty || 35
@@ -2927,6 +3334,7 @@
                     'Emp Code': 'EMP001',
                     'Evaluator Name': 'Dr. Rajesh Kulkarni',
                     'Mobile': '9876543210',
+                    'Email': 'rajesh@example.com',
                     'Subject': 'Data Structures',
                     'Bundle #': '1, 2',
                     'QTY': 35
