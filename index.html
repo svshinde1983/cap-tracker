@@ -23,11 +23,34 @@
             to { transform: translateY(0); opacity: 1; }
         }
         .toast-animate { animation: slideIn 0.25s ease-out forwards; }
+        .issue-sheet-table th, .issue-sheet-table td {
+            border: 1px solid #334155;
+            padding: 6px 8px;
+            font-size: 12px;
+        }
+        .issue-sheet-table th {
+            background: #f1f5f9;
+            font-weight: 700;
+            text-align: center;
+        }
         @media print {
-            header, footer, #toast-container, #login-overlay, #change-password-modal, #confirm-modal, #remarks-modal, .no-print {
+            header, footer, #toast-container, #login-overlay, #change-password-modal, #confirm-modal, #remarks-modal, #sig-modal, .no-print {
                 display: none !important;
             }
             body { background: #fff !important; }
+            body.print-daily #report-card-pending,
+            body.print-daily #report-card-notreported,
+            body.print-daily #report-card-issuesheet { display: none !important; }
+            body.print-pending #report-card-daily,
+            body.print-pending #report-card-notreported,
+            body.print-pending #report-card-issuesheet { display: none !important; }
+            body.print-notreported #report-card-daily,
+            body.print-notreported #report-card-pending,
+            body.print-notreported #report-card-issuesheet { display: none !important; }
+            body.print-issuesheet #report-card-daily,
+            body.print-issuesheet #report-card-pending,
+            body.print-issuesheet #report-card-notreported { display: none !important; }
+            #issue-sheet-printable { border: none !important; padding: 0 !important; }
         }
     </style>
 </head>
@@ -520,67 +543,352 @@
 
             <!-- TAB 6: REPORTS -->
             <section id="tab-reports" class="tab-panel hidden space-y-6">
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                        <h2 class="text-lg font-bold text-slate-900">Completed Bundles Report</h2>
-                        <div class="flex gap-2 no-print">
-                            <button onclick="exportToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Export Excel</button>
-                            <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Print / PDF</button>
+
+                <!-- 1. Daily Completed Bundle Details Report -->
+                <div id="report-card-daily" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Daily Completed Bundle Details Report</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">All bundles marked with Remark = Completed.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 no-print">
+                            <input type="date" id="report-daily-date" onchange="renderReports()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500">
+                            <button onclick="setDailyReportDate('today')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Today</button>
+                            <button onclick="setDailyReportDate('yesterday')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Yesterday</button>
+                            <button onclick="setDailyReportDate('all')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">All Dates</button>
+                            <button onclick="exportDailyCompletedExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Export Excel</button>
+                            <button onclick="printReport('daily')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Print / PDF</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-slate-50/70 border-b border-slate-200">
+                        <div class="bg-white rounded-xl p-3 border border-slate-200">
+                            <p class="text-[11px] font-semibold text-slate-500 uppercase">Completed Bundles</p>
+                            <p id="report-daily-count" class="text-2xl font-extrabold text-emerald-600 mt-0.5">0</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-3 border border-slate-200">
+                            <p class="text-[11px] font-semibold text-slate-500 uppercase">Unique Evaluators</p>
+                            <p id="report-daily-evaluators" class="text-2xl font-extrabold text-indigo-600 mt-0.5">0</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-3 border border-slate-200">
+                            <p class="text-[11px] font-semibold text-slate-500 uppercase">Selected Period</p>
+                            <p id="report-daily-label" class="text-lg font-extrabold text-slate-800 mt-1">All Dates</p>
                         </div>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase border-b border-slate-200">
                                 <tr>
-                                    <th class="py-3 px-3">Emp</th>
-                                    <th class="py-3 px-3">Evaluator</th>
+                                    <th class="py-3 px-3">Emp Code</th>
+                                    <th class="py-3 px-3">Evaluator Name</th>
                                     <th class="py-3 px-3">Subject</th>
+                                    <th class="py-3 px-3">Branch / Class</th>
                                     <th class="py-3 px-3">Bundle #</th>
+                                    <th class="py-3 px-3">Remark</th>
                                     <th class="py-3 px-3">Return Time</th>
+                                    <th class="py-3 px-3">Duration</th>
+                                    <th class="py-3 px-3">Notes</th>
                                 </tr>
                             </thead>
                             <tbody id="report-daily-body" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
                 </div>
-            </section>
 
-            <!-- TAB 7: IMPORT / EXPORT & USER MANAGEMENT -->
-            <section id="tab-import" class="tab-panel hidden space-y-6">
-                <!-- User Management Panel -->
-                <div class="bg-white rounded-2xl border border-indigo-200 shadow-sm p-6 space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <!-- 2. Pending Staff Details Report -->
+                <div id="report-card-pending" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
-                            <h2 class="text-lg font-bold text-slate-900">User Management (Login Accounts &amp; Roles)</h2>
-                            <p class="text-xs text-slate-500">Add staff or evaluators by EMP ID. Default password is <code class="font-mono font-semibold">pict123</code>.</p>
+                            <h2 class="text-lg font-bold text-slate-900">Pending Staff Details Report</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Evaluators with pending or issued bundles (grouped subjectwise).</p>
                         </div>
-                        <div class="flex flex-wrap gap-2">
-                            <label for="users-excel-upload" class="cursor-pointer inline-flex items-center px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition shadow-sm">Upload Users Excel / CSV</label>
-                            <input type="file" id="users-excel-upload" accept=".xlsx,.xls,.csv" onchange="handleUsersFileUpload(event)" class="hidden">
-                            <button type="button" onclick="downloadUsersTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">Download Users Template</button>
+                        <div class="flex flex-wrap items-center gap-2 no-print">
+                            <input type="text" id="report-pending-search" oninput="renderReports()" placeholder="Search staff..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500">
+                            <select id="report-pending-branch" onchange="renderReports()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                                <option value="ALL">All Branches</option>
+                            </select>
+                            <select id="report-pending-class" onchange="renderReports()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                                <option value="ALL">All Classes</option>
+                            </select>
+                            <button onclick="exportPendingStaffExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Export Excel</button>
+                            <button onclick="printReport('pending')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Print / PDF</button>
                         </div>
                     </div>
-                    <form onsubmit="handleAddUser(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                        <input type="text" id="new-user-username" required placeholder="EMP ID (e.g. EMP001)" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-indigo-500">
-                        <input type="text" id="new-user-name" required placeholder="Full Name" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-indigo-500">
-                        <input type="text" id="new-user-password" value="pict123" required placeholder="Password" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono outline-none focus:border-indigo-500">
-                        <select id="new-user-role" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white outline-none focus:border-indigo-500">
-                            <option value="admin">Admin (Full Access)</option>
-                            <option value="bundle_staff">Bundle Staff (Issue/Return)</option>
-                            <option value="mod_staff">Moderation Staff</option>
-                            <option value="both_staff">Bundle + Moderation Staff</option>
-                            <option value="evaluator">Evaluator (View Only)</option>
-                        </select>
-                        <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shadow-sm">Add User</button>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-slate-50/70 border-b border-slate-200">
+                        <div class="bg-white rounded-xl p-3 border border-slate-200">
+                            <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Pending Staff</p>
+                            <p id="report-pending-staff-count" class="text-2xl font-extrabold text-amber-600 mt-0.5">0</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-3 border border-slate-200">
+                            <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Pending Bundles</p>
+                            <p id="report-pending-bundle-count" class="text-2xl font-extrabold text-rose-600 mt-0.5">0</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase border-b border-slate-200">
+                                <tr>
+                                    <th class="py-3 px-3">Emp Code</th>
+                                    <th class="py-3 px-3">Evaluator Name</th>
+                                    <th class="py-3 px-3">Subject</th>
+                                    <th class="py-3 px-3">Branch / Class</th>
+                                    <th class="py-3 px-3 text-center">Pending Count</th>
+                                    <th class="py-3 px-3">Pending Bundle Numbers (Subjectwise)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-pending-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 3. Not Reported Staff Report -->
+                <div id="report-card-notreported" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Not Reported Staff Report</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Staff members who have not yet reported or collected any bundle (grouped subjectwise).</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 no-print">
+                            <input type="text" id="report-nr-search" oninput="renderReports()" placeholder="Search staff, subject..." class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500">
+                            <select id="report-nr-branch" onchange="renderReports()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                                <option value="ALL">All Branches</option>
+                            </select>
+                            <select id="report-nr-class" onchange="renderReports()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                                <option value="ALL">All Classes</option>
+                            </select>
+                            <button onclick="exportNotReportedExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Export Excel</button>
+                            <button onclick="printReport('notreported')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Print / PDF</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-slate-50/70 border-b border-slate-200">
+                        <div class="bg-white rounded-xl p-3 border border-slate-200">
+                            <p class="text-[11px] font-semibold text-slate-500 uppercase">Not Reported Staff</p>
+                            <p id="report-nr-staff-count" class="text-2xl font-extrabold text-rose-600 mt-0.5">0</p>
+                        </div>
+                        <div class="bg-white rounded-xl p-3 border border-slate-200">
+                            <p class="text-[11px] font-semibold text-slate-500 uppercase">Unissued Bundles</p>
+                            <p id="report-nr-bundle-count" class="text-2xl font-extrabold text-slate-800 mt-0.5">0</p>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase border-b border-slate-200">
+                                <tr>
+                                    <th class="py-3 px-3">Emp Code</th>
+                                    <th class="py-3 px-3">Evaluator Name</th>
+                                    <th class="py-3 px-3">Branch</th>
+                                    <th class="py-3 px-3">Class</th>
+                                    <th class="py-3 px-3">Subject</th>
+                                    <th class="py-3 px-3 text-center">Assigned Bundles</th>
+                                    <th class="py-3 px-3">Bundle Numbers (Subjectwise)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="report-nr-body" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 4. Examiner's Issue Sheet (Official Format) -->
+                <div id="report-card-issuesheet" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Examiner's Issue Sheet (Official Format)</h2>
+                            <p class="text-xs text-slate-500">Every issue and return entry formatted like the PICT CAP printed sheet.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="sheet-exam-name-input" oninput="saveAndRenderExamName()" placeholder="Exam Name (e.g., Insem Exam December 2026)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[240px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                            <select id="sheet-examiner-select" onchange="renderIssueSheet()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[200px]">
+                                <option value="">Select Examiner...</option>
+                            </select>
+                            <button onclick="exportIssueSheetExcel()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Download Excel</button>
+                            <button onclick="exportAllIssueSheetsExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Download All (Excel)</button>
+                            <button onclick="exportAllIssueSheetsWord()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">Download All (Word)</button>
+                            <button onclick="exportAllIssueSheetsPDF()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Download All (PDF)</button>
+                            <button onclick="printReport('issuesheet')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Print / Save PDF</button>
+                        </div>
+                    </div>
+
+                    <!-- Printable Sheet Area -->
+                    <div id="issue-sheet-printable" class="p-6 sm:p-8 bg-white text-slate-900">
+                        <div class="flex justify-end text-xs font-semibold mb-1">
+                            <span>Examiner Code: <strong id="sheet-emp-code" class="underline decoration-dotted">____________</strong></span>
+                        </div>
+                        <div class="text-center mb-5">
+                            <p class="text-xs font-medium text-slate-700">SCTR's Pune Institute of Computer Technology, Pune -43</p>
+                            <h3 class="text-lg font-bold tracking-tight mt-0.5">Central Assessment Program</h3>
+                            <p id="sheet-exam-name-display" class="text-xs font-semibold text-slate-800 mt-0.5 hidden"></p>
+                            <p class="text-xs font-bold uppercase tracking-wider mt-0.5">EXAMINER'S ISSUE SHEET</p>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-y-1.5 gap-x-6 text-xs mb-4">
+                            <div>Name of the examiner: <strong id="sheet-examiner-name" class="uppercase">______________________</strong></div>
+                            <div class="sm:text-right">Branch: <strong id="sheet-branch">________________</strong></div>
+                            <div>Name of the college: <strong>Pune Institute of Computer Technology, Pune -43</strong></div>
+                            <div class="sm:text-right">Bundle Numbers: <strong id="sheet-bundle-numbers">________________</strong></div>
+                            <div class="sm:col-span-2">Subject: <strong id="sheet-subject">______________________</strong></div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse issue-sheet-table">
+                                <thead>
+                                    <tr>
+                                        <th class="w-24">Date</th>
+                                        <th class="w-28">Bundle Number</th>
+                                        <th class="w-14">QTY</th>
+                                        <th class="w-24">Issue Time</th>
+                                        <th class="w-28">Examiner's Sign</th>
+                                        <th class="w-24">Return Time</th>
+                                        <th class="w-28">Receivers Sign</th>
+                                        <th>Remark if any</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="issue-sheet-body"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="flex justify-between items-end mt-10 text-xs font-semibold">
+                            <div>
+                                <p>CAP Director</p>
+                                <p>PICT, Pune</p>
+                            </div>
+                            <div class="text-slate-700">1</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 7: IMPORT / EXPORT & SETTINGS -->
+            <section id="tab-import" class="tab-panel hidden space-y-6">
+                <!-- Live Synced Desk Settings -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Live Synced Desk Settings</h2>
+                        <p class="text-xs text-slate-500">These toggles sync in real time across all connected devices.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <label class="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">Backdate Entry Mode</p>
+                                <p class="text-xs text-slate-500">Allow previous date/time entries</p>
+                            </div>
+                            <input type="checkbox" id="toggle-backdate" onchange="updateSettingsFromUI()" class="w-5 h-5 accent-indigo-600">
+                        </label>
+                        <label class="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">On-Screen Signature Pad</p>
+                                <p class="text-xs text-slate-500">Require touch/mouse signature</p>
+                            </div>
+                            <input type="checkbox" id="toggle-signature" onchange="updateSettingsFromUI()" class="w-5 h-5 accent-indigo-600">
+                        </label>
+                        <label class="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                            <div>
+                                <p class="text-sm font-bold text-slate-900">WhatsApp Confirmation Slip</p>
+                                <p class="text-xs text-slate-500">Auto-open WhatsApp receipt</p>
+                            </div>
+                            <input type="checkbox" id="toggle-whatsapp" onchange="updateSettingsFromUI()" class="w-5 h-5 accent-emerald-600">
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Firebase Live Cloud Sync -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Firebase Live Cloud Sync</h2>
+                        <p class="text-xs text-slate-500">Keep all mobile phones and PCs synced automatically.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Firebase Database URL</label>
+                            <input type="text" id="firebase-url-input" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-indigo-500" value="https://cap-tracker-4b51b-default-rtdb.asia-southeast1.firebasedatabase.app">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Center / Room ID</label>
+                            <input type="text" id="center-id-input" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-indigo-500" value="pict_cap_2026">
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="pushToCloud()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Push Local Data to Cloud</button>
+                        <button onclick="pullFromCloud(true)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Refresh from Cloud</button>
+                    </div>
+                </div>
+
+                <!-- Excel Import / Export -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Evaluation Bundles (Excel)</h3>
+                            <p class="text-xs text-slate-500">Import or export main evaluation bundle assignments.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="downloadSampleTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Download Template</button>
+                            <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition">
+                                Upload Excel / CSV
+                                <input type="file" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)" class="hidden">
+                            </label>
+                            <button onclick="exportToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Export Ledger</button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Moderation Bundles (Excel)</h3>
+                            <p class="text-xs text-slate-500">Import or export moderation bundle assignments.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="downloadModTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Download Template</button>
+                            <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition">
+                                Upload Moderation Excel
+                                <input type="file" accept=".xlsx,.xls,.csv" onchange="handleModFileUpload(event)" class="hidden">
+                            </label>
+                            <button onclick="exportModToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Export Moderation</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- User Management -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">User Management (Login Accounts)</h2>
+                            <p class="text-xs text-slate-500">Default password for imported users is <span class="font-mono font-bold">pict123</span>.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="downloadUsersTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Users Template</button>
+                            <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition">
+                                Upload Users Excel
+                                <input type="file" accept=".xlsx,.xls,.csv" onchange="handleUsersFileUpload(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                    <form onsubmit="handleAddUser(event)" class="p-5 bg-slate-50 border-b border-slate-200 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <input type="text" id="new-user-username" required placeholder="EMP ID / Username" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500">
+                            <input type="text" id="new-user-name" required placeholder="Full Name" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500">
+                            <input type="text" id="new-user-password" value="pict123" required placeholder="Password" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono outline-none focus:border-indigo-500">
+                            <select id="new-user-role" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500">
+                                <option value="evaluator">Evaluator</option>
+                                <option value="bundle_staff">Bundle Staff</option>
+                                <option value="mod_staff">Moderation Staff</option>
+                                <option value="admin">Admin</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-700">
+                                <span class="text-slate-500 font-semibold">Assign multiple roles (optional):</span>
+                                <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="new-user-roles" value="admin" class="accent-indigo-600"> Admin</label>
+                                <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="new-user-roles" value="bundle_staff" class="accent-indigo-600"> Bundle Staff</label>
+                                <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="new-user-roles" value="mod_staff" class="accent-indigo-600"> Moderation Staff</label>
+                                <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="new-user-roles" value="evaluator" class="accent-indigo-600"> Evaluator</label>
+                            </div>
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">+ Add User</button>
+                        </div>
                     </form>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase border-b border-slate-200">
                                 <tr>
-                                    <th class="py-2.5 px-3">EMP ID / Username</th>
+                                    <th class="py-2.5 px-3">Username / EMP ID</th>
                                     <th class="py-2.5 px-3">Name</th>
                                     <th class="py-2.5 px-3">Password</th>
-                                    <th class="py-2.5 px-3">Assigned Role</th>
+                                    <th class="py-2.5 px-3">Roles</th>
                                     <th class="py-2.5 px-3 text-right">Action</th>
                                 </tr>
                             </thead>
@@ -589,89 +897,13 @@
                     </div>
                 </div>
 
-                <!-- Import / Export Excel -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-                        <h2 class="text-lg font-bold text-slate-900">Import Evaluator Excel / CSV</h2>
-                        <div class="border-2 border-dashed border-indigo-200 bg-indigo-50/40 rounded-2xl p-6 text-center">
-                            <label for="excel-upload" class="cursor-pointer inline-block px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm">Choose Excel / CSV File</label>
-                            <input type="file" id="excel-upload" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)" class="hidden">
-                            <p class="text-xs text-slate-500 mt-3">Automatically adds each unique EMP ID to User Management as <strong>Evaluator (View Only)</strong>.</p>
-                        </div>
-                        <button onclick="downloadSampleTemplate()" class="w-full px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold">Download Template</button>
-                    </div>
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-                        <h2 class="text-lg font-bold text-slate-900">Import / Export Moderation Excel</h2>
-                        <div class="border-2 border-dashed border-sky-200 bg-sky-50/40 rounded-2xl p-6 text-center">
-                            <label for="mod-excel-upload" class="cursor-pointer inline-block px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition shadow-sm">Upload Moderation Excel / CSV</label>
-                            <input type="file" id="mod-excel-upload" accept=".xlsx,.xls,.csv" onchange="handleModFileUpload(event)" class="hidden">
-                            <p class="text-xs text-slate-500 mt-3">Upload moderation bundles and auto-create moderator logins.</p>
-                        </div>
-                        <div class="flex gap-2">
-                            <button onclick="downloadModTemplate()" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold">Template</button>
-                            <button onclick="exportModToExcel()" class="flex-1 px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Export Excel</button>
-                        </div>
-                    </div>
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-                        <h2 class="text-lg font-bold text-slate-900">Export &amp; Reset</h2>
-                        <button onclick="exportToExcel()" class="w-full px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Export Full Ledger to Excel</button>
-                        <button onclick="promptClearData()" class="w-full px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Clear / Reset All Bundle Data</button>
-                    </div>
-                </div>
-
-                <!-- Live Cloud Sync Settings -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                <!-- Danger Zone -->
+                <div class="bg-rose-50 rounded-2xl border border-rose-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-lg font-bold text-slate-900">Live Cloud Sync (Multi-Device)</h2>
-                        <p class="text-xs text-slate-500">Connect all phones and computers to the same database URL and Room ID for live sync.</p>
+                        <h3 class="text-sm font-bold text-rose-900">Danger Zone</h3>
+                        <p class="text-xs text-rose-700">Clear all evaluation, moderation, and activity log records.</p>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <input type="text" id="firebase-url-input" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-indigo-500" value="https://cap-tracker-4b51b-default-rtdb.asia-southeast1.firebasedatabase.app">
-                        <input type="text" id="center-id-input" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-indigo-500" value="pict_cap_2026">
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="pushToCloud()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Push Local Data to Cloud</button>
-                        <button onclick="pullFromCloud(true)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Connect &amp; Sync Live</button>
-                    </div>
-                </div>
-
-                <!-- Live Synced Feature Toggles (Admin Only) -->
-                <div class="space-y-3">
-                    <!-- Backdate Entry Mode -->
-                    <label class="flex items-center justify-between gap-4 p-4 rounded-2xl border border-amber-200 bg-amber-50/70 cursor-pointer">
-                        <div>
-                            <p class="text-sm font-bold text-amber-900">Backdate Entry Mode (Previous Dates)</p>
-                            <p class="text-xs text-amber-800/80 mt-0.5">Allow entering past dates &amp; times for Issue (OUT) and Return (IN).</p>
-                        </div>
-                        <div class="relative inline-flex items-center shrink-0">
-                            <input type="checkbox" id="toggle-backdate" onchange="updateSettingsFromUI()" class="sr-only peer">
-                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-amber-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
-                        </div>
-                    </label>
-
-                    <!-- On-Screen Signature Pad -->
-                    <label class="flex items-center justify-between gap-4 p-4 rounded-2xl border border-indigo-200 bg-indigo-50/60 cursor-pointer">
-                        <div>
-                            <p class="text-sm font-bold text-indigo-950">On-Screen Signature Pad</p>
-                            <p class="text-xs text-indigo-900/80 mt-0.5">Capture finger/mouse signature during Issue (OUT) and Return (IN). Syncs to all devices.</p>
-                        </div>
-                        <div class="relative inline-flex items-center shrink-0">
-                            <input type="checkbox" id="toggle-signature" onchange="updateSettingsFromUI()" class="sr-only peer">
-                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-indigo-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
-                        </div>
-                    </label>
-
-                    <!-- WhatsApp Confirmation Slip -->
-                    <label class="flex items-center justify-between gap-4 p-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 cursor-pointer">
-                        <div>
-                            <p class="text-sm font-bold text-emerald-950">WhatsApp Confirmation Slip</p>
-                            <p class="text-xs text-emerald-900/80 mt-0.5">Auto-open WhatsApp receipt immediately after Issue (OUT) or Return (IN). Syncs to all devices.</p>
-                        </div>
-                        <div class="relative inline-flex items-center shrink-0">
-                            <input type="checkbox" id="toggle-whatsapp" onchange="updateSettingsFromUI()" class="sr-only peer">
-                            <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:bg-emerald-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5 shadow-inner"></div>
-                        </div>
-                    </label>
+                    <button onclick="promptClearData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shrink-0">Clear All Data</button>
                 </div>
             </section>
         </div>
@@ -690,6 +922,7 @@
         const STORAGE_KEY_USERS = 'cap_tracker_users_v1';
         const STORAGE_KEY_SESSION = 'cap_tracker_session_v1';
         const STORAGE_KEY_SETTINGS = 'cap_tracker_settings_v1';
+        const STORAGE_KEY_EXAM_NAME = 'cap_tracker_exam_name_v1';
 
         const DEFAULT_FIREBASE_URL = 'https://cap-tracker-4b51b-default-rtdb.asia-southeast1.firebasedatabase.app';
         const DEFAULT_CENTER_ID = 'pict_cap_2026';
@@ -712,6 +945,8 @@
         let activeRemarksId = null;
         let confirmCallback = null;
         let viewingMyPortal = false;
+        let isPushingToCloud = false;
+        let lastLocalWriteAt = 0;
 
         function escapeHtml(str) {
             return String(str ?? '').replace(/[&<>"']/g, m => ({
@@ -742,11 +977,42 @@
             return getUserRoles(user).map(getRoleLabel).join(' + ');
         }
 
+        function getLocalDateStr(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function formatShortDate(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+        }
+
+        function formatShortTime(iso) {
+            if (!iso) return '';
+            const d = new Date(iso);
+            if (isNaN(d.getTime())) return '';
+            return d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+
         function formatDateTime(iso) {
             if (!iso) return '—';
             const d = new Date(iso);
             if (isNaN(d.getTime())) return '—';
             return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+        }
+
+        function calcDuration(issueIso, returnIso) {
+            if (!issueIso || !returnIso) return '—';
+            const ms = new Date(returnIso) - new Date(issueIso);
+            if (isNaN(ms) || ms < 0) return '—';
+            const mins = Math.floor(ms / 60000);
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return h > 0 ? `${h}h ${m}m` : `${m}m`;
         }
 
         function updateClock() {
@@ -771,22 +1037,15 @@
             setTimeout(() => el.remove(), 3500);
         }
 
-        function getRoleLabel(role) {
-            if (role === 'admin') return 'Admin';
-            if (role === 'bundle_staff') return 'Bundle Staff';
-            if (role === 'mod_staff') return 'Moderation Staff';
-            if (role === 'both_staff') return 'Bundle + Mod Staff';
-            return 'Evaluator';
-        }
-
-        function saveToStorage() {
-            try {
-                localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
-                localStorage.setItem(STORAGE_KEY_MODERATION, JSON.stringify(moderationRecords));
-                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(activityLogs.slice(0, 50)));
-                localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(appUsers));
-                localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(appSettings));
-            } catch (e) {}
+        function ensureRecordIds() {
+            records.forEach((r, idx) => {
+                if (!r.id) r.id = `${r.empCode || 'EMP'}-${r.bundleNo || idx}-${idx}`;
+                else r.id = String(r.id);
+            });
+            moderationRecords.forEach((r, idx) => {
+                if (!r.id) r.id = `mod-${r.empCode || 'MOD'}-${r.bundleNo || idx}-${idx}`;
+                else r.id = String(r.id);
+            });
         }
 
         function loadFromStorage() {
@@ -795,12 +1054,27 @@
                 if (r) records = JSON.parse(r) || [];
                 const m = localStorage.getItem(STORAGE_KEY_MODERATION);
                 if (m) moderationRecords = JSON.parse(m) || [];
+                ensureRecordIds();
                 const l = localStorage.getItem(STORAGE_KEY_LOGS);
                 if (l) activityLogs = JSON.parse(l) || [];
                 const u = localStorage.getItem(STORAGE_KEY_USERS);
                 if (u) appUsers = JSON.parse(u) || [];
                 const s = localStorage.getItem(STORAGE_KEY_SETTINGS);
                 if (s) appSettings = { ...appSettings, ...(JSON.parse(s) || {}) };
+                const savedExamName = localStorage.getItem(STORAGE_KEY_EXAM_NAME) || '';
+                const examInput = document.getElementById('sheet-exam-name-input');
+                if (examInput) examInput.value = savedExamName;
+            } catch (e) {}
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+                localStorage.setItem(STORAGE_KEY_MODERATION, JSON.stringify(moderationRecords));
+                localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(activityLogs));
+                localStorage.setItem(STORAGE_KEY_USERS, JSON.stringify(appUsers));
+                localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(appSettings));
+                localStorage.setItem(STORAGE_KEY_EXAM_NAME, getExamName());
             } catch (e) {}
         }
 
@@ -906,19 +1180,6 @@
             if (cb) cb(dataUrl);
         }
 
-        function loadFromStorage() {
-            try {
-                const r = localStorage.getItem(STORAGE_KEY_RECORDS);
-                if (r) records = JSON.parse(r) || [];
-                const m = localStorage.getItem(STORAGE_KEY_MODERATION);
-                if (m) moderationRecords = JSON.parse(m) || [];
-                const l = localStorage.getItem(STORAGE_KEY_LOGS);
-                if (l) activityLogs = JSON.parse(l) || [];
-                const u = localStorage.getItem(STORAGE_KEY_USERS);
-                if (u) appUsers = JSON.parse(u) || [];
-            } catch (e) {}
-        }
-
         function getFirebaseEndpoint() {
             const base = (document.getElementById('firebase-url-input')?.value || DEFAULT_FIREBASE_URL).trim().replace(/\/+$/, '');
             const center = (document.getElementById('center-id-input')?.value || DEFAULT_CENTER_ID).trim().replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -938,20 +1199,27 @@
 
         async function pushToCloud() {
             try {
+                lastLocalWriteAt = Date.now();
+                isPushingToCloud = true;
                 saveToStorage();
                 const res = await fetch(getFirebaseEndpoint(), {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ records, moderationRecords, activityLogs, appUsers, settings: appSettings, updatedAt: new Date().toISOString() })
+                    body: JSON.stringify({ records, moderationRecords, activityLogs, appUsers, settings: appSettings, examName: getExamName(), updatedAt: new Date().toISOString() })
                 });
                 if (res.ok) setCloudStatus(true, 'Live Cloud Sync');
                 else setCloudStatus(false, 'Sync Error');
             } catch (e) {
                 setCloudStatus(false, 'Offline / Local');
+            } finally {
+                isPushingToCloud = false;
             }
         }
 
         async function pullFromCloud(showMsg = false) {
+            if (!showMsg && (isPushingToCloud || Date.now() - lastLocalWriteAt < 6000)) {
+                return;
+            }
             try {
                 const res = await fetch(getFirebaseEndpoint());
                 if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -959,9 +1227,15 @@
                 if (data && typeof data === 'object') {
                     if (Array.isArray(data.records)) records = data.records.filter(Boolean);
                     if (Array.isArray(data.moderationRecords)) moderationRecords = data.moderationRecords.filter(Boolean);
+                    ensureRecordIds();
                     if (Array.isArray(data.activityLogs)) activityLogs = data.activityLogs.filter(Boolean);
                     if (Array.isArray(data.appUsers)) appUsers = data.appUsers.filter(Boolean);
                     if (data.settings && typeof data.settings === 'object') appSettings = { ...appSettings, ...data.settings };
+                    if (typeof data.examName === 'string') {
+                        const examInput = document.getElementById('sheet-exam-name-input');
+                        if (examInput) examInput.value = data.examName;
+                        try { localStorage.setItem(STORAGE_KEY_EXAM_NAME, data.examName); } catch (e) {}
+                    }
                     saveToStorage();
                     applySettingsUI();
                     refreshAllViews();
@@ -1009,14 +1283,12 @@
             };
             errEl.classList.add('hidden');
 
-            // 1. Admin Login
             if (username.toLowerCase() === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
                 currentUser = { username: 'admin', name: 'Administrator', role: 'admin' };
                 finishLogin();
                 return;
             }
 
-            // 2. User Management Account
             const foundUser = appUsers.find(u => String(u.username || '').trim().toLowerCase() === username.toLowerCase());
             if (foundUser) {
                 if (String(foundUser.password || '') === password) {
@@ -1027,7 +1299,6 @@
                 return showErr('Incorrect password. Please try again.');
             }
 
-            // 3. Direct Evaluator / Moderator EMP ID Login (default password pict123)
             const evalMatch = records.find(r => String(r.empCode || '').trim().toLowerCase() === username.toLowerCase());
             const modMatch = moderationRecords.find(r => String(r.empCode || '').trim().toLowerCase() === username.toLowerCase());
             if ((evalMatch || modMatch) && password === DEFAULT_USER_PASSWORD) {
@@ -1121,7 +1392,7 @@
             switchTab(allowedTabs[0] || 'dashboard');
         }
 
-        // CHANGE PASSWORD MODAL (Non-Admin Only)
+        // CHANGE PASSWORD MODAL
         function openChangePasswordModal() {
             if (!currentUser || currentUser.role === 'admin') return;
             document.getElementById('change-pwd-user-info').textContent = `Account: ${currentUser.name} (${currentUser.username})`;
@@ -1304,8 +1575,19 @@
             return list.some(r => String(r.empCode || '').trim().toLowerCase() === code && r.status === 'Issued');
         }
 
+        function isBundleCheckedCompleted(bundleNo, subject = '') {
+            const b = String(bundleNo || '').trim().toLowerCase();
+            const s = String(subject || '').trim().toLowerCase();
+            const exact = records.find(r =>
+                String(r.bundleNo || '').trim().toLowerCase() === b &&
+                (!s || String(r.subject || '').trim().toLowerCase() === s)
+            );
+            const match = exact || records.find(r => String(r.bundleNo || '').trim().toLowerCase() === b);
+            return !!(match && match.remark === 'Completed');
+        }
+
         function issueBundle(id) {
-            const rec = records.find(r => r.id === id);
+            const rec = records.find(r => String(r.id) === String(id));
             if (!rec) return;
             if (hasIssuedBundle(records, rec.empCode)) {
                 showToast('Already Issued', `${rec.evaluatorName} already has an issued bundle. Return it first.`, 'warning');
@@ -1319,6 +1601,15 @@
                 rec.issueTime = ts;
                 rec.returnTime = null;
                 if (sigData) rec.issueSignature = sigData;
+                if (!Array.isArray(rec.history)) rec.history = [];
+                rec.history.push({
+                    issueTime: ts,
+                    returnTime: null,
+                    issueSignature: sigData || null,
+                    returnSignature: null,
+                    remark: 'Pending',
+                    remarks: ''
+                });
                 const actionLabel = isReissue ? 'Reissue (OUT)' : 'Issue (OUT)';
                 logActivity(actionLabel, rec.empCode, rec.evaluatorName, rec.bundleNo);
                 saveToStorage();
@@ -1332,7 +1623,7 @@
         }
 
         function openRemarksModal(id) {
-            const rec = records.find(r => r.id === id);
+            const rec = records.find(r => String(r.id) === String(id));
             if (!rec) return;
             activeRemarksId = id;
             document.getElementById('remarks-bundle-info').textContent = `Bundle ${rec.bundleNo} — ${rec.evaluatorName} (${rec.empCode})`;
@@ -1350,7 +1641,7 @@
         }
 
         function confirmRemarksReturn() {
-            const rec = records.find(r => r.id === activeRemarksId);
+            const rec = records.find(r => String(r.id) === String(activeRemarksId));
             if (rec) {
                 const remarkVal = document.getElementById('remarks-select').value;
                 const noteVal = document.getElementById('remarks-input').value.trim();
@@ -1361,6 +1652,23 @@
                     rec.returnTime = ts;
                     rec.remarks = noteVal;
                     if (sigData) rec.returnSignature = sigData;
+                    if (!Array.isArray(rec.history)) rec.history = [];
+                    const lastEntry = rec.history[rec.history.length - 1];
+                    if (lastEntry && !lastEntry.returnTime) {
+                        lastEntry.returnTime = ts;
+                        lastEntry.returnSignature = sigData || null;
+                        lastEntry.remark = remarkVal;
+                        lastEntry.remarks = noteVal;
+                    } else {
+                        rec.history.push({
+                            issueTime: rec.issueTime || null,
+                            returnTime: ts,
+                            issueSignature: rec.issueSignature || null,
+                            returnSignature: sigData || null,
+                            remark: remarkVal,
+                            remarks: noteVal
+                        });
+                    }
                     const actionLabel = `Return (IN) - ${rec.remark}`;
                     logActivity(actionLabel, rec.empCode, rec.evaluatorName, rec.bundleNo);
                     saveToStorage();
@@ -1378,8 +1686,12 @@
         }
 
         function issueModBundle(id) {
-            const rec = moderationRecords.find(r => r.id === id);
+            const rec = moderationRecords.find(r => String(r.id) === String(id));
             if (!rec) return;
+            if (!isBundleCheckedCompleted(rec.bundleNo, rec.subject)) {
+                showToast('Evaluation Pending', `Bundle ${rec.bundleNo} is not Checked/Completed from Scan / Entry Desk yet.`, 'warning');
+                return;
+            }
             if (hasIssuedBundle(moderationRecords, rec.empCode)) {
                 showToast('Already Issued', `${rec.moderatorName} already has an issued moderation bundle. Return it first.`, 'warning');
                 return;
@@ -1394,7 +1706,7 @@
         }
 
         function returnModBundle(id) {
-            const rec = moderationRecords.find(r => r.id === id);
+            const rec = moderationRecords.find(r => String(r.id) === String(id));
             if (!rec) return;
             rec.status = 'Returned';
             rec.remark = 'Completed';
@@ -1438,15 +1750,20 @@
             if (!q) { container.innerHTML = ''; return; }
             const matches = moderationRecords.filter(r => `${r.empCode} ${r.moderatorName} ${r.bundleNo} ${r.subject}`.toLowerCase().includes(q));
             container.innerHTML = matches.length ? matches.map(r => {
-                const locked = r.status !== 'Issued' && hasIssuedBundle(moderationRecords, r.empCode);
+                const evalDone = isBundleCheckedCompleted(r.bundleNo, r.subject);
+                const locked = r.status !== 'Issued' && (hasIssuedBundle(moderationRecords, r.empCode) || !evalDone);
+                const lockTitle = !evalDone
+                    ? 'Bundle must be Checked/Completed in Scan / Entry Desk first'
+                    : 'Return the currently issued bundle first';
                 return `
                 <div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <span class="font-mono font-bold text-slate-900">${escapeHtml(r.bundleNo)}</span> ${getStatusBadge(r.status)}
+                        ${!evalDone ? `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700 ml-1">Eval Pending</span>` : `<span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 ml-1">Eval Completed</span>`}
                         <p class="text-xs text-slate-600 mt-1">${escapeHtml(r.moderatorName)} (${escapeHtml(r.empCode)}) • ${escapeHtml(r.subject)}</p>
                     </div>
                     <div class="flex gap-2">
-                        ${r.status !== 'Issued' ? `<button ${locked ? 'disabled title="Return the currently issued bundle first"' : `onclick="issueModBundle('${r.id}')"`} class="px-4 py-2 rounded-xl text-xs font-bold ${locked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'}">Issue OUT</button>` : ''}
+                        ${r.status !== 'Issued' ? `<button ${locked ? `disabled title="${lockTitle}"` : `onclick="issueModBundle('${r.id}')"`} class="px-4 py-2 rounded-xl text-xs font-bold ${locked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'}">${!evalDone ? 'Eval Pending' : 'Issue OUT'}</button>` : ''}
                         ${r.status === 'Issued' ? `<button onclick="returnModBundle('${r.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Return IN</button>` : ''}
                     </div>
                 </div>
@@ -1496,20 +1813,24 @@
             const q = (document.getElementById('mod-table-search')?.value || '').toLowerCase();
             const list = moderationRecords.filter(r => `${r.empCode} ${r.moderatorName} ${r.subject} ${r.bundleNo}`.toLowerCase().includes(q));
             tbody.innerHTML = list.length ? list.map(r => {
-                const locked = r.status !== 'Issued' && hasIssuedBundle(moderationRecords, r.empCode);
+                const evalDone = isBundleCheckedCompleted(r.bundleNo, r.subject);
+                const locked = r.status !== 'Issued' && (hasIssuedBundle(moderationRecords, r.empCode) || !evalDone);
+                const lockTitle = !evalDone
+                    ? 'Bundle must be Checked/Completed in Scan / Entry Desk first'
+                    : 'Return the currently issued bundle first';
                 return `
                 <tr class="hover:bg-slate-50">
                     <td class="py-2.5 px-3 font-mono font-semibold text-indigo-700">${escapeHtml(r.empCode)}</td>
                     <td class="py-2.5 px-3 font-medium">${escapeHtml(r.moderatorName)}</td>
                     <td class="py-2.5 px-3">${escapeHtml(r.subject)}</td>
                     <td class="py-2.5 px-3 font-mono font-bold">${escapeHtml(r.bundleNo)}</td>
-                    <td class="py-2.5 px-3">${getStatusBadge(r.status)}</td>
+                    <td class="py-2.5 px-3">${getStatusBadge(r.status)} ${!evalDone && r.status !== 'Issued' ? `<span class="inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700 ml-1">Eval Pending</span>` : ''}</td>
                     <td class="py-2.5 px-3">${formatDateTime(r.issueTime)}</td>
                     <td class="py-2.5 px-3">${formatDateTime(r.returnTime)}</td>
                     <td class="py-2.5 px-3 text-right">
                         ${r.status === 'Issued'
                             ? `<button onclick="returnModBundle('${r.id}')" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-semibold">IN</button>`
-                            : `<button ${locked ? 'disabled title="Return the currently issued bundle first"' : `onclick="issueModBundle('${r.id}')"`} class="px-2.5 py-1 rounded font-semibold ${locked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 text-white'}">OUT</button>`}
+                            : `<button ${locked ? `disabled title="${lockTitle}"` : `onclick="issueModBundle('${r.id}')"`} class="px-2.5 py-1 rounded font-semibold ${locked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 text-white'}">${!evalDone ? 'Eval Pending' : 'OUT'}</button>`}
                     </td>
                 </tr>
                 `;
@@ -1577,25 +1898,581 @@
             refreshAllViews();
         }
 
-        function deleteRec(id) {
-            records = records.filter(r => r.id !== id);
-            saveToStorage();
-            refreshAllViews();
+        // REPORTS: Daily Completed, Pending Staff (Subjectwise), Not Reported Staff (Subjectwise), Examiner's Issue Sheet
+        function populateReportFilters() {
+            const branches = [...new Set(records.map(r => r.branch).filter(Boolean))].sort();
+            const classes = [...new Set(records.map(r => r.className).filter(Boolean))].sort();
+            const bOpts = `<option value="ALL">All Branches</option>` + branches.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+            const cOpts = `<option value="ALL">All Classes</option>` + classes.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+
+            ['report-pending-branch', 'report-nr-branch'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = bOpts;
+                if (branches.includes(prev)) el.value = prev;
+            });
+            ['report-pending-class', 'report-nr-class'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = cOpts;
+                if (classes.includes(prev)) el.value = prev;
+            });
+        }
+
+        function setDailyReportDate(mode) {
+            const input = document.getElementById('report-daily-date');
+            if (!input) return;
+            if (mode === 'all') input.value = '';
+            else {
+                const d = new Date();
+                if (mode === 'yesterday') d.setDate(d.getDate() - 1);
+                input.value = getLocalDateStr(d);
+            }
+            renderReports();
+        }
+
+        function getDailyCompletedList() {
+            const dateVal = document.getElementById('report-daily-date')?.value || '';
+            return records.filter(r => {
+                if (r.remark !== 'Completed') return false;
+                if (!dateVal) return true;
+                if (!r.returnTime) return false;
+                const d = new Date(r.returnTime);
+                return !isNaN(d.getTime()) && getLocalDateStr(d) === dateVal;
+            });
+        }
+
+        function getPendingStaffList() {
+            const q = (document.getElementById('report-pending-search')?.value || '').trim().toLowerCase();
+            const bf = document.getElementById('report-pending-branch')?.value || 'ALL';
+            const cf = document.getElementById('report-pending-class')?.value || 'ALL';
+            const map = new Map();
+            records.forEach(r => {
+                if (r.remark === 'Completed') return;
+                if (bf !== 'ALL' && r.branch !== bf) return;
+                if (cf !== 'ALL' && r.className !== cf) return;
+                const key = `${r.empCode}||${r.subject}||${r.branch}||${r.className}`;
+                if (!map.has(key)) {
+                    map.set(key, { empCode: r.empCode, evaluatorName: r.evaluatorName, subject: r.subject, branch: r.branch, className: r.className, bundles: [] });
+                }
+                map.get(key).bundles.push(r.bundleNo);
+            });
+            return [...map.values()].filter(s => !q || `${s.empCode} ${s.evaluatorName} ${s.subject} ${s.branch} ${s.className} ${s.bundles.join(' ')}`.toLowerCase().includes(q));
+        }
+
+        function getNotReportedStaffList() {
+            const q = (document.getElementById('report-nr-search')?.value || '').trim().toLowerCase();
+            const bf = document.getElementById('report-nr-branch')?.value || 'ALL';
+            const cf = document.getElementById('report-nr-class')?.value || 'ALL';
+            const reportedSet = new Set(
+                records.filter(r => r.status === 'Issued' || r.status === 'Returned' || r.remark === 'Completed' || !!r.issueTime)
+                       .map(r => `${r.empCode}||${r.subject}||${r.branch}||${r.className}`)
+            );
+            const map = new Map();
+            records.forEach(r => {
+                if (bf !== 'ALL' && r.branch !== bf) return;
+                if (cf !== 'ALL' && r.className !== cf) return;
+                const key = `${r.empCode}||${r.subject}||${r.branch}||${r.className}`;
+                if (reportedSet.has(key)) return;
+                if (!map.has(key)) {
+                    map.set(key, { empCode: r.empCode, evaluatorName: r.evaluatorName, branch: r.branch, className: r.className, subject: r.subject, bundles: [] });
+                }
+                map.get(key).bundles.push(r.bundleNo);
+            });
+            return [...map.values()].filter(s => !q || `${s.empCode} ${s.evaluatorName} ${s.subject} ${s.branch} ${s.className} ${s.bundles.join(' ')}`.toLowerCase().includes(q));
         }
 
         function renderReports() {
-            const tbody = document.getElementById('report-daily-body');
+            // 1. Daily Completed
+            const dailyList = getDailyCompletedList();
+            const dateVal = document.getElementById('report-daily-date')?.value || '';
+            const dailyCount = document.getElementById('report-daily-count');
+            if (dailyCount) dailyCount.textContent = dailyList.length;
+            const dailyEval = document.getElementById('report-daily-evaluators');
+            if (dailyEval) dailyEval.textContent = new Set(dailyList.map(r => r.empCode)).size;
+            const dailyLabel = document.getElementById('report-daily-label');
+            if (dailyLabel) dailyLabel.textContent = dateVal || 'All Dates';
+            const dailyBody = document.getElementById('report-daily-body');
+            if (dailyBody) {
+                dailyBody.innerHTML = dailyList.length ? dailyList.map(r => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-mono font-semibold text-indigo-700">${escapeHtml(r.empCode)}</td>
+                        <td class="py-2.5 px-3 font-medium whitespace-nowrap">${escapeHtml(r.evaluatorName)}</td>
+                        <td class="py-2.5 px-3">${escapeHtml(r.subject)}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(r.branch)} / ${escapeHtml(r.className)}</td>
+                        <td class="py-2.5 px-3 font-mono font-bold">${escapeHtml(r.bundleNo)}</td>
+                        <td class="py-2.5 px-3">${getRemarkBadge(r.remark)}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">${formatDateTime(r.returnTime)}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap font-medium">${calcDuration(r.issueTime, r.returnTime)}</td>
+                        <td class="py-2.5 px-3 text-slate-500">${escapeHtml(r.remarks || '—')}</td>
+                    </tr>
+                `).join('') : `<tr><td colspan="9" class="py-8 text-center text-slate-400">No completed bundles found.</td></tr>`;
+            }
+
+            // 2. Pending Staff
+            const pendingList = getPendingStaffList();
+            const pStaffEl = document.getElementById('report-pending-staff-count');
+            if (pStaffEl) pStaffEl.textContent = pendingList.length;
+            const pBundleEl = document.getElementById('report-pending-bundle-count');
+            if (pBundleEl) pBundleEl.textContent = pendingList.reduce((sum, s) => sum + s.bundles.length, 0);
+            const pBody = document.getElementById('report-pending-body');
+            if (pBody) {
+                pBody.innerHTML = pendingList.length ? pendingList.map(s => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-mono font-semibold text-indigo-700">${escapeHtml(s.empCode)}</td>
+                        <td class="py-2.5 px-3 font-semibold whitespace-nowrap">${escapeHtml(s.evaluatorName)}</td>
+                        <td class="py-2.5 px-3">${escapeHtml(s.subject)}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(s.branch)} / ${escapeHtml(s.className)}</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-amber-600">${s.bundles.length}</td>
+                        <td class="py-2.5 px-3">
+                            <span class="text-slate-600 font-medium">${escapeHtml(s.subject)}:</span>
+                            <div class="inline-flex flex-wrap gap-1 ml-1">
+                                ${s.bundles.map(b => `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono font-semibold">${escapeHtml(b)}</span>`).join('')}
+                            </div>
+                        </td>
+                    </tr>
+                `).join('') : `<tr><td colspan="6" class="py-8 text-center text-slate-400">All staff have completed their bundles!</td></tr>`;
+            }
+
+            // 3. Not Reported Staff
+            const nrList = getNotReportedStaffList();
+            const nrStaffEl = document.getElementById('report-nr-staff-count');
+            if (nrStaffEl) nrStaffEl.textContent = nrList.length;
+            const nrBundleEl = document.getElementById('report-nr-bundle-count');
+            if (nrBundleEl) nrBundleEl.textContent = nrList.reduce((sum, s) => sum + s.bundles.length, 0);
+            const nrBody = document.getElementById('report-nr-body');
+            if (nrBody) {
+                nrBody.innerHTML = nrList.length ? nrList.map(s => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-3 font-mono font-semibold text-indigo-700">${escapeHtml(s.empCode)}</td>
+                        <td class="py-2.5 px-3 font-semibold whitespace-nowrap">${escapeHtml(s.evaluatorName)}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(s.branch)}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">${escapeHtml(s.className)}</td>
+                        <td class="py-2.5 px-3">${escapeHtml(s.subject)}</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-rose-600">${s.bundles.length}</td>
+                        <td class="py-2.5 px-3">
+                            <span class="text-slate-600 font-medium">${escapeHtml(s.subject)}:</span>
+                            <div class="inline-flex flex-wrap gap-1 ml-1">
+                                ${s.bundles.map(b => `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 font-mono font-semibold">${escapeHtml(b)}</span>`).join('')}
+                            </div>
+                        </td>
+                    </tr>
+                `).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400">All assigned staff have reported!</td></tr>`;
+            }
+
+            // 4. Examiner's Issue Sheet (Official Format)
+            populateSheetExaminerDropdown();
+            renderIssueSheet();
+        }
+
+        // EXAMINER'S ISSUE SHEET (Official Format — Updated per attached file)
+        function getExamName() {
+            return (document.getElementById('sheet-exam-name-input')?.value || '').trim();
+        }
+
+        function saveAndRenderExamName() {
+            try {
+                localStorage.setItem(STORAGE_KEY_EXAM_NAME, getExamName());
+            } catch (e) {}
+            pushToCloud();
+            renderIssueSheet();
+        }
+
+        function populateSheetExaminerDropdown() {
+            const sel = document.getElementById('sheet-examiner-select');
+            if (!sel) return;
+            const prev = sel.value;
+            const map = new Map();
+            records.forEach(r => {
+                const sub = (r.subject || '').trim();
+                const key = `${r.empCode}||${sub}`;
+                if (!map.has(key)) {
+                    const label = sub ? `${r.evaluatorName} (${r.empCode}) — ${sub}` : `${r.evaluatorName} (${r.empCode})`;
+                    map.set(key, label);
+                }
+            });
+            const opts = [...map.entries()].map(([key, label]) =>
+                `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`
+            ).join('');
+            sel.innerHTML = opts || `<option value="">No Examiners Loaded</option>`;
+            if (map.has(prev)) sel.value = prev;
+        }
+
+        function renderIssueSheet() {
+            const sel = document.getElementById('sheet-examiner-select');
+            const selectedKey = sel ? sel.value : '';
+            const [empCode, selectedSubject] = selectedKey.split('||');
+            const assignedBundles = empCode
+                ? records.filter(r => r.empCode === empCode && (selectedSubject === undefined || (r.subject || '').trim() === selectedSubject))
+                : [];
+            const first = assignedBundles[0];
+
+            const examName = getExamName();
+            const examDisplay = document.getElementById('sheet-exam-name-display');
+            if (examDisplay) {
+                examDisplay.textContent = examName;
+                examDisplay.classList.toggle('hidden', !examName);
+            }
+
+            document.getElementById('sheet-emp-code').textContent = '____________';
+            document.getElementById('sheet-examiner-name').textContent = first ? first.evaluatorName : '______________________';
+            document.getElementById('sheet-branch').textContent = first ? `${first.className} (${first.branch})` : '________________';
+            const firstSubCode = first ? (first.subjectCode || first.subject_code || first['Subject Code'] || '') : '';
+            document.getElementById('sheet-subject').textContent = first ? (firstSubCode ? `${firstSubCode} - ${first.subject}` : first.subject) : '______________________';
+            document.getElementById('sheet-bundle-numbers').textContent = assignedBundles.length ? assignedBundles.map(r => r.bundleNo).join(', ') : '________________';
+
+            const tbody = document.getElementById('issue-sheet-body');
             if (!tbody) return;
-            const done = records.filter(r => r.remark === 'Completed');
-            tbody.innerHTML = done.length ? done.map(r => `
-                <tr class="hover:bg-slate-50">
-                    <td class="py-2.5 px-3 font-mono">${escapeHtml(r.empCode)}</td>
-                    <td class="py-2.5 px-3">${escapeHtml(r.evaluatorName)}</td>
-                    <td class="py-2.5 px-3">${escapeHtml(r.subject)}</td>
-                    <td class="py-2.5 px-3 font-mono font-bold">${escapeHtml(r.bundleNo)}</td>
-                    <td class="py-2.5 px-3">${formatDateTime(r.returnTime)}</td>
-                </tr>
-            `).join('') : `<tr><td colspan="5" class="py-8 text-center text-slate-400">No completed bundles yet.</td></tr>`;
+            const list = [];
+            assignedBundles.forEach(r => {
+                if (Array.isArray(r.history) && r.history.length > 0) {
+                    r.history.forEach(h => {
+                        list.push({ ...r, ...h });
+                    });
+                } else if (r.issueTime || r.returnTime || r.status !== 'Pending') {
+                    list.push(r);
+                }
+            });
+            const rowsHtml = list.map(r => {
+                const dateStr = formatShortDate(r.issueTime || r.returnTime) || '—';
+                const qty = r.qty || 35;
+                const issueT = formatShortTime(r.issueTime);
+                const returnT = formatShortTime(r.returnTime);
+                const remarkText = r.remarks ? `${r.remark} (${r.remarks})` : (r.remark || 'Pending');
+                const issueSignHtml = r.issueSignature ? `<img src="${r.issueSignature}" alt="Sign" class="h-7 mx-auto object-contain">` : '';
+                const returnSignHtml = r.returnSignature ? `<img src="${r.returnSignature}" alt="Sign" class="h-7 mx-auto object-contain">` : '';
+                return `<tr>
+                    <td class="text-center whitespace-nowrap">${escapeHtml(dateStr)}</td>
+                    <td class="text-center font-semibold">${escapeHtml(r.bundleNo)}</td>
+                    <td class="text-center">${escapeHtml(qty)}</td>
+                    <td class="text-center">${escapeHtml(issueT)}</td>
+                    <td class="text-center">${issueSignHtml}</td>
+                    <td class="text-center">${escapeHtml(returnT)}</td>
+                    <td class="text-center">${returnSignHtml}</td>
+                    <td>${escapeHtml(remarkText)}</td>
+                </tr>`;
+            });
+            while (rowsHtml.length < 10) {
+                rowsHtml.push(`<tr><td class="h-8"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`);
+            }
+            tbody.innerHTML = rowsHtml.join('');
+        }
+
+        function exportIssueSheetExcel() {
+            const sel = document.getElementById('sheet-examiner-select');
+            const selectedKey = sel ? sel.value : '';
+            const [empCode, selectedSubject] = selectedKey.split('||');
+            const assignedBundles = empCode
+                ? records.filter(r => r.empCode === empCode && (selectedSubject === undefined || (r.subject || '').trim() === selectedSubject))
+                : [];
+            if (!assignedBundles.length) return showToast('Nothing to Export', 'Select an examiner with assigned bundles first.', 'warning');
+            const list = [];
+            assignedBundles.forEach(r => {
+                if (Array.isArray(r.history) && r.history.length > 0) {
+                    r.history.forEach(h => {
+                        list.push({ ...r, ...h });
+                    });
+                } else if (r.issueTime || r.returnTime || r.status !== 'Pending') {
+                    list.push(r);
+                }
+            });
+            const first = assignedBundles[0];
+            const firstSubCode = first.subjectCode || first.subject_code || first['Subject Code'] || '';
+            const subjectLabel = firstSubCode ? `${firstSubCode} - ${first.subject}` : first.subject;
+            const examName = getExamName();
+            const aoa = [
+                ["SCTR's Pune Institute of Computer Technology, Pune -43", '', '', '', '', '', '', 'Examiner Code: ____________'],
+                ['Central Assessment Program'],
+                ...(examName ? [[examName]] : []),
+                ["EXAMINER'S ISSUE SHEET"],
+                [],
+                [`Name of the examiner: ${first.evaluatorName}`, '', '', '', '', `Branch: ${first.className} (${first.branch})`],
+                ['Name of the college: Pune Institute of Computer Technology, Pune -43', '', '', '', '', `Bundle Numbers: ${assignedBundles.map(r => r.bundleNo).join(', ')}`],
+                [`Subject: ${subjectLabel}`],
+                [],
+                ['Date', 'Bundle Number', 'QTY', 'Issue Time', "Examiner's Sign", 'Return Time', 'Receivers Sign', 'Remark if any'],
+                ...list.map(r => [
+                    formatShortDate(r.issueTime || r.returnTime),
+                    r.bundleNo,
+                    r.qty || 35,
+                    formatShortTime(r.issueTime),
+                    '',
+                    formatShortTime(r.returnTime),
+                    '',
+                    r.remarks ? `${r.remark} (${r.remarks})` : (r.remark || 'Pending')
+                ])
+            ];
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Issue Sheet');
+            XLSX.writeFile(wb, `Examiner_Issue_Sheet_${first.empCode}.xlsx`);
+            showToast('Issue Sheet Exported', `Saved Examiner_Issue_Sheet_${first.empCode}.xlsx`, 'success');
+        }
+
+        function exportAllIssueSheetsExcel() {
+            if (!records.length) return showToast('Nothing to Export', 'Import a file first.', 'warning');
+            const map = new Map();
+            records.forEach(r => {
+                const sub = (r.subject || '').trim();
+                const key = `${r.empCode}||${sub}`;
+                if (!map.has(key)) map.set(key, []);
+                map.get(key).push(r);
+            });
+            const wb = XLSX.utils.book_new();
+            const usedNames = new Set();
+            map.forEach((assignedBundles) => {
+                const list = [];
+                assignedBundles.forEach(r => {
+                    if (Array.isArray(r.history) && r.history.length > 0) {
+                        r.history.forEach(h => {
+                            list.push({ ...r, ...h });
+                        });
+                    } else if (r.issueTime || r.returnTime || r.status !== 'Pending') {
+                        list.push(r);
+                    }
+                });
+                const first = assignedBundles[0];
+                const firstSubCode = first.subjectCode || first.subject_code || first['Subject Code'] || '';
+                const subjectLabel = firstSubCode ? `${firstSubCode} - ${first.subject}` : first.subject;
+                const examName = getExamName();
+                const aoa = [
+                    ["SCTR's Pune Institute of Computer Technology, Pune -43", '', '', '', '', '', '', 'Examiner Code: ____________'],
+                    ['Central Assessment Program'],
+                    ...(examName ? [[examName]] : []),
+                    ["EXAMINER'S ISSUE SHEET"],
+                    [],
+                    [`Name of the examiner: ${first.evaluatorName}`, '', '', '', '', `Branch: ${first.className} (${first.branch})`],
+                    ['Name of the college: Pune Institute of Computer Technology, Pune -43', '', '', '', '', `Bundle Numbers: ${assignedBundles.map(r => r.bundleNo).join(', ')}`],
+                    [`Subject: ${subjectLabel}`],
+                    [],
+                    ['Date', 'Bundle Number', 'QTY', 'Issue Time', "Examiner's Sign", 'Return Time', 'Receivers Sign', 'Remark if any'],
+                    ...list.map(r => [
+                        formatShortDate(r.issueTime || r.returnTime),
+                        r.bundleNo,
+                        r.qty || 35,
+                        formatShortTime(r.issueTime),
+                        '',
+                        formatShortTime(r.returnTime),
+                        '',
+                        r.remarks ? `${r.remark} (${r.remarks})` : (r.remark || 'Pending')
+                    ])
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                let baseName = `${first.empCode}_${first.subject || ''}`.replace(/[\\/?*[\]:]/g, '').trim().slice(0, 28) || 'Examiner';
+                let sheetName = baseName;
+                let suffix = 1;
+                while (usedNames.has(sheetName)) {
+                    sheetName = `${baseName.slice(0, 26)}_${suffix++}`;
+                }
+                usedNames.add(sheetName);
+                XLSX.utils.book_append_sheet(wb, ws, sheetName);
+            });
+            const dateStr = getLocalDateStr(new Date());
+            XLSX.writeFile(wb, `All_Examiner_Issue_Sheets_${dateStr}.xlsx`);
+            showToast('All Issue Sheets Exported', `Saved ${map.size} examiner sheets to All_Examiner_Issue_Sheets_${dateStr}.xlsx`, 'success');
+        }
+
+        function buildAllIssueSheetsHTML() {
+            const map = new Map();
+            records.forEach(r => {
+                const sub = (r.subject || '').trim();
+                const key = `${r.empCode}||${sub}`;
+                if (!map.has(key)) map.set(key, []);
+                map.get(key).push(r);
+            });
+            let pageIndex = 1;
+            const pages = [];
+            map.forEach((assignedBundles) => {
+                const list = [];
+                assignedBundles.forEach(r => {
+                    if (Array.isArray(r.history) && r.history.length > 0) {
+                        r.history.forEach(h => {
+                            list.push({ ...r, ...h });
+                        });
+                    } else if (r.issueTime || r.returnTime || r.status !== 'Pending') {
+                        list.push(r);
+                    }
+                });
+                const first = assignedBundles[0];
+                const rows = list.map(r => {
+                    const dateStr = formatShortDate(r.issueTime || r.returnTime) || '';
+                    const qty = r.qty || 35;
+                    const issueT = formatShortTime(r.issueTime);
+                    const returnT = formatShortTime(r.returnTime);
+                    const remarkText = r.remarks ? `${r.remark} (${r.remarks})` : (r.remark || 'Pending');
+                    return `<tr>
+                        <td style="border:1px solid #000;padding:6px;text-align:center;font-size:12px;">${escapeHtml(dateStr)}</td>
+                        <td style="border:1px solid #000;padding:6px;text-align:center;font-size:12px;font-weight:bold;">${escapeHtml(r.bundleNo)}</td>
+                        <td style="border:1px solid #000;padding:6px;text-align:center;font-size:12px;">${escapeHtml(qty)}</td>
+                        <td style="border:1px solid #000;padding:6px;text-align:center;font-size:12px;">${escapeHtml(issueT)}</td>
+                        <td style="border:1px solid #000;padding:6px;font-size:12px;"></td>
+                        <td style="border:1px solid #000;padding:6px;text-align:center;font-size:12px;">${escapeHtml(returnT)}</td>
+                        <td style="border:1px solid #000;padding:6px;font-size:12px;"></td>
+                        <td style="border:1px solid #000;padding:6px;font-size:12px;">${escapeHtml(remarkText)}</td>
+                    </tr>`;
+                });
+                while (rows.length < 10) {
+                    rows.push(`<tr>
+                        <td style="border:1px solid #000;height:28px;">&nbsp;</td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                        <td style="border:1px solid #000;"></td>
+                    </tr>`);
+                }
+                const pageBreak = pageIndex < map.size ? 'page-break-after:always;break-after:page;' : '';
+                const examName = getExamName();
+                pages.push(`<div style="font-family:'Times New Roman',serif;color:#000;padding:24px 32px;${pageBreak}">
+                    <div style="text-align:right;font-size:12px;font-weight:bold;margin-bottom:4px;">Examiner Code: <span style="text-decoration:underline;">____________</span></div>
+                    <div style="text-align:center;margin-bottom:14px;">
+                        <div style="font-size:12px;">SCTR's Pune Institute of Computer Technology, Pune -43</div>
+                        <div style="font-size:18px;font-weight:bold;margin:2px 0;">Central Assessment Program</div>
+                        ${examName ? `<div style="font-size:13px;font-weight:bold;margin:2px 0;">${escapeHtml(examName)}</div>` : ''}
+                        <div style="font-size:13px;font-weight:bold;">EXAMINER'S ISSUE SHEET</div>
+                    </div>
+                    <table style="width:100%;border:none;border-collapse:collapse;font-size:12px;margin-bottom:10px;">
+                        <tr>
+                            <td style="border:none;padding:2px 0;">Name of the examiner: <strong style="text-transform:uppercase;">${escapeHtml(first.evaluatorName)}</strong></td>
+                            <td style="border:none;padding:2px 0;text-align:right;">Branch: <strong>${escapeHtml(first.className)} (${escapeHtml(first.branch)})</strong></td>
+                        </tr>
+                        <tr>
+                            <td style="border:none;padding:2px 0;">Name of the college: <strong>Pune Institute of Computer Technology, Pune -43</strong></td>
+                            <td style="border:none;padding:2px 0;text-align:right;">Bundle Numbers: <strong>${escapeHtml(assignedBundles.map(r => r.bundleNo).join(', '))}</strong></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="border:none;padding:2px 0;">Subject: <strong>${escapeHtml((first.subjectCode || first.subject_code || first['Subject Code']) ? `${first.subjectCode || first.subject_code || first['Subject Code']} - ${first.subject}` : first.subject)}</strong></td>
+                        </tr>
+                    </table>
+                    <table style="width:100%;border-collapse:collapse;margin-top:6px;">
+                        <thead>
+                            <tr>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:12%;">Date</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:13%;">Bundle Number</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:7%;">QTY</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:11%;">Issue Time</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:14%;">Examiner's Sign</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:11%;">Return Time</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:14%;">Receivers Sign</th>
+                                <th style="border:1px solid #000;background:#f1f5f9;padding:6px;font-size:12px;width:18%;">Remark if any</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows.join('')}</tbody>
+                    </table>
+                    <table style="width:100%;border:none;border-collapse:collapse;margin-top:36px;font-size:12px;font-weight:bold;">
+                        <tr>
+                            <td style="border:none;vertical-align:bottom;">CAP Director<br>PICT, Pune</td>
+                            <td style="border:none;text-align:right;vertical-align:bottom;">${pageIndex}</td>
+                        </tr>
+                    </table>
+                </div>${pageIndex < map.size ? '<br clear="all" style="page-break-before:always;break-before:page;">' : ''}`);
+                pageIndex++;
+            });
+            return pages.join('');
+        }
+
+        function exportAllIssueSheetsWord() {
+            if (!records.length) return showToast('Nothing to Export', 'Import a file first.', 'warning');
+            const bodyHtml = buildAllIssueSheetsHTML();
+            const docHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+                <head><meta charset="utf-8"><title>Examiner Issue Sheets</title>
+                <style>@page { size: A4 landscape; margin: 12mm; }</style>
+                </head><body>${bodyHtml}</body></html>`;
+            const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = getLocalDateStr(new Date());
+            a.href = url;
+            a.download = `All_Examiner_Issue_Sheets_${dateStr}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Word File Downloaded', `Saved All_Examiner_Issue_Sheets_${dateStr}.doc`, 'success');
+        }
+
+        function exportAllIssueSheetsPDF() {
+            if (!records.length) return showToast('Nothing to Export', 'Import a file first.', 'warning');
+            const bodyHtml = buildAllIssueSheetsHTML();
+            const win = window.open('', '_blank');
+            if (!win) return showToast('Popup Blocked', 'Please allow popups to generate the PDF.', 'warning');
+            win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>All Examiner Issue Sheets</title>
+                <style>
+                    @page { size: A4 landscape; margin: 8mm; }
+                    body { margin: 0; background: #fff; }
+                </style></head><body>${bodyHtml}</body></html>`);
+            win.document.close();
+            win.focus();
+            setTimeout(() => { win.print(); }, 350);
+            showToast('PDF Ready', 'Choose "Save as PDF" in the print dialog to download all sheets.', 'info');
+        }
+
+        function printReport(which) {
+            document.body.classList.remove('print-daily', 'print-pending', 'print-notreported', 'print-issuesheet');
+            if (which === 'daily') document.body.classList.add('print-daily');
+            if (which === 'pending') document.body.classList.add('print-pending');
+            if (which === 'notreported') document.body.classList.add('print-notreported');
+            if (which === 'issuesheet') document.body.classList.add('print-issuesheet');
+            window.print();
+            setTimeout(() => document.body.classList.remove('print-daily', 'print-pending', 'print-notreported', 'print-issuesheet'), 500);
+        }
+
+        function exportDailyCompletedExcel() {
+            const list = getDailyCompletedList();
+            if (!list.length) return showToast('Nothing to Export', 'No completed bundles for the selected date.', 'warning');
+            const ws = XLSX.utils.json_to_sheet(list.map(r => ({
+                'Emp Code': r.empCode,
+                'Evaluator Name': r.evaluatorName,
+                'Subject': r.subject,
+                'Branch': r.branch,
+                'Class': r.className,
+                'Bundle #': r.bundleNo,
+                'Remark': r.remark,
+                'Return Time': formatDateTime(r.returnTime),
+                'Duration': calcDuration(r.issueTime, r.returnTime),
+                'Notes': r.remarks || ''
+            })));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Daily Completed');
+            XLSX.writeFile(wb, `Daily_Completed_${document.getElementById('report-daily-date')?.value || 'All'}.xlsx`);
+        }
+
+        function exportPendingStaffExcel() {
+            const list = getPendingStaffList();
+            if (!list.length) return showToast('Nothing to Export', 'No pending staff found.', 'warning');
+            const ws = XLSX.utils.json_to_sheet(list.map(s => ({
+                'Emp Code': s.empCode,
+                'Evaluator Name': s.evaluatorName,
+                'Subject': s.subject,
+                'Branch': s.branch,
+                'Class': s.className,
+                'Pending Count': s.bundles.length,
+                'Pending Bundle Numbers': s.bundles.join(', ')
+            })));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Pending Staff');
+            XLSX.writeFile(wb, `Pending_Staff_${getLocalDateStr(new Date())}.xlsx`);
+        }
+
+        function exportNotReportedExcel() {
+            const list = getNotReportedStaffList();
+            if (!list.length) return showToast('Nothing to Export', 'No not-reported staff found.', 'warning');
+            const ws = XLSX.utils.json_to_sheet(list.map(s => ({
+                'Emp Code': s.empCode,
+                'Evaluator Name': s.evaluatorName,
+                'Branch': s.branch,
+                'Class': s.className,
+                'Subject': s.subject,
+                'Assigned Bundles': s.bundles.length,
+                'Bundle Numbers': s.bundles.join(', ')
+            })));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Not Reported Staff');
+            XLSX.writeFile(wb, `Not_Reported_Staff_${getLocalDateStr(new Date())}.xlsx`);
         }
 
         function renderActivityLog() {
@@ -1609,7 +2486,7 @@
             `).join('') : `<p class="py-6 text-center text-slate-400 text-xs">No activity recorded yet.</p>`;
         }
 
-        // EXCEL IMPORT & EXPORT (Auto-adds Evaluator View Only users, skips duplicates)
+        // EXCEL IMPORT & EXPORT
         function autoAddUserIfMissing(empCode, fullName) {
             const code = String(empCode || '').trim();
             if (!code) return false;
@@ -1641,13 +2518,15 @@
                         const empCode = pick(['employeecode', 'empcode', 'empid', 'code']) || `EMP${String(records.length + added + 1).padStart(3, '0')}`;
                         const bundleRaw = pick(['assignedbundlenumbers', 'bundlenumbers', 'bundlenumber', 'bundleno', 'bundle']);
                         if (!bundleRaw) return;
+                        const subjectCode = pick(['subjectcode', 'subcode', 'coursecode']) || '';
                         const subject = pick(['subjectname', 'subject']) || 'General';
                         const branch = pick(['branch', 'department']) || 'Engineering';
                         const className = pick(['class', 'year']) || 'FE';
                         const mobile = pick(['mobilenumber', 'mobile', 'phone', 'contact']);
+                        const qty = parseInt(pick(['qty', 'quantity', 'scripts']), 10) || 35;
                         if (autoAddUserIfMissing(empCode, name)) usersAdded++;
                         bundleRaw.split(/[,;|]+/).map(s => s.trim()).filter(Boolean).forEach(bundleNo => {
-                            records.push({ id: `${empCode}-${bundleNo}-${Date.now()}-${idx}`, empCode, evaluatorName: name, mobile, subject, branch, className, bundleNo, status: 'Pending', remark: 'Pending', issueTime: null, returnTime: null });
+                            records.push({ id: `${empCode}-${bundleNo}-${Date.now()}-${idx}`, empCode, evaluatorName: name, mobile, subjectCode, subject, branch, className, bundleNo, qty, status: 'Pending', remark: 'Pending', issueTime: null, returnTime: null });
                             added++;
                         });
                     });
@@ -1776,7 +2655,6 @@
             const myEval = records.filter(r => String(r.empCode || '').trim().toLowerCase() === code);
             const myMod = moderationRecords.filter(r => String(r.empCode || '').trim().toLowerCase() === code);
 
-            // Evaluation-specific KPI cards & header badges
             const evalTotal = myEval.length;
             const evalIssued = myEval.filter(r => r.status === 'Issued').length;
             const evalCompleted = myEval.filter(r => r.remark === 'Completed').length;
@@ -1791,7 +2669,6 @@
             document.getElementById('ev-eval-completed').textContent = evalCompleted;
             document.getElementById('ev-eval-pending').textContent = evalPending;
 
-            // Moderation-specific KPI cards & header badges
             const modTotal = myMod.length;
             const modIssued = myMod.filter(r => r.status === 'Issued').length;
             const modCompleted = myMod.filter(r => r.remark === 'Completed').length;
@@ -1845,7 +2722,6 @@
             document.getElementById('kpi-completed').textContent = records.filter(r => r.remark === 'Completed').length;
             document.getElementById('kpi-pending').textContent = records.filter(r => r.remark !== 'Completed').length;
 
-            // Update Moderation Desk KPI Cards
             document.getElementById('mod-kpi-evaluators').textContent = new Set(moderationRecords.map(r => r.empCode)).size;
             document.getElementById('mod-kpi-total').textContent = moderationRecords.length;
             document.getElementById('mod-kpi-issued').textContent = moderationRecords.filter(r => r.status === 'Issued').length;
@@ -1857,6 +2733,7 @@
             renderModTable();
             renderEvaluatorSummary();
             renderEditDataTable();
+            populateReportFilters();
             renderReports();
             renderActivityLog();
             renderUsersTable();
@@ -1876,6 +2753,8 @@
                 if (typeof confirmCallback === 'function') confirmCallback();
                 closeConfirmModal();
             });
+            const dailyDateInput = document.getElementById('report-daily-date');
+            if (dailyDateInput && !dailyDateInput.value) dailyDateInput.value = getLocalDateStr(new Date());
             loadFromStorage();
             applySettingsUI();
             refreshAllViews();
