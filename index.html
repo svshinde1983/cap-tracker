@@ -168,7 +168,7 @@
                     <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center font-extrabold text-sm shadow shrink-0">CAP</div>
                     <div class="min-w-0">
                         <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight truncate">CAP Center Bundle Tracker</h1>
-                        <p class="text-xs text-slate-400 truncate">Centralized Assessment Process • In-Out Ledger &amp; Moderation</p>
+                        <p id="header-exam-subtitle" class="text-xs text-slate-400 truncate">Centralized Assessment Process • In-Out Ledger &amp; Moderation</p>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
@@ -438,10 +438,12 @@
                         <div class="pt-4 border-t border-slate-200 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
-                                    <h3 class="text-sm font-bold text-slate-900">Today's Transactions (<span id="today-tx-date">--</span>)</h3>
-                                    <p class="text-[11px] text-slate-500">All Issue OUT and Return IN entries for the current date.</p>
+                                    <h3 class="text-sm font-bold text-slate-900">Transactions (<span id="today-tx-date">--</span>)</h3>
+                                    <p class="text-[11px] text-slate-500">All Issue OUT and Return IN entries for the selected date.</p>
                                 </div>
-                                <div class="flex items-center gap-2 text-xs font-semibold">
+                                <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                                    <input type="date" id="today-tx-date-filter" onchange="renderTodayTransactions()" class="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-medium outline-none focus:border-indigo-500">
+                                    <button type="button" onclick="resetTodayTxDate()" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Today</button>
                                     <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200">OUT: <strong id="today-out-count">0</strong></span>
                                     <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">IN: <strong id="today-in-count">0</strong></span>
                                 </div>
@@ -588,7 +590,21 @@
             </section>
 
             <!-- TAB 6: REPORTS -->
-            <section id="tab-reports" class="tab-panel hidden space-y-6">
+            <section id="tab-reports" class="tab-panel hidden">
+                <div class="flex flex-col lg:flex-row gap-6 items-start">
+                    <!-- Left Sidebar Reports Menu -->
+                    <aside class="w-full lg:w-64 shrink-0 bg-white rounded-2xl border border-slate-200 shadow-sm p-3 lg:sticky lg:top-28 no-print">
+                        <p class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Reports Menu</p>
+                        <nav class="flex flex-row lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-1 lg:pb-0">
+                            <button type="button" data-report="daily" onclick="switchReportPanel('daily')" class="report-nav-btn text-left whitespace-nowrap lg:whitespace-normal px-3 py-2.5 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 transition">Daily Completed Bundle Details Report</button>
+                            <button type="button" data-report="pending" onclick="switchReportPanel('pending')" class="report-nav-btn text-left whitespace-nowrap lg:whitespace-normal px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 border border-transparent transition">Pending Staff Details Report</button>
+                            <button type="button" data-report="notreported" onclick="switchReportPanel('notreported')" class="report-nav-btn text-left whitespace-nowrap lg:whitespace-normal px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 border border-transparent transition">Not Reported Staff Report</button>
+                            <button type="button" data-report="issuesheet" onclick="switchReportPanel('issuesheet')" class="report-nav-btn text-left whitespace-nowrap lg:whitespace-normal px-3 py-2.5 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 border border-transparent transition">Examiner's Issue Sheet (Official Format)</button>
+                        </nav>
+                    </aside>
+
+                    <!-- Right Report Content -->
+                    <div class="flex-1 min-w-0 w-full space-y-6">
 
                 <!-- 1. Daily Completed Bundle Details Report -->
                 <div id="report-card-daily" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -641,7 +657,7 @@
                 </div>
 
                 <!-- 2. Pending Staff Details Report -->
-                <div id="report-card-pending" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div id="report-card-pending" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
                             <h2 class="text-lg font-bold text-slate-900">Pending Staff Details Report</h2>
@@ -687,7 +703,7 @@
                 </div>
 
                 <!-- 3. Not Reported Staff Report -->
-                <div id="report-card-notreported" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div id="report-card-notreported" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
                             <h2 class="text-lg font-bold text-slate-900">Not Reported Staff Report</h2>
@@ -734,7 +750,7 @@
                 </div>
 
                 <!-- 4. Examiner's Issue Sheet (Official Format) -->
-                <div id="report-card-issuesheet" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div id="report-card-issuesheet" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
                         <div>
                             <h2 class="text-lg font-bold text-slate-900">Examiner's Issue Sheet (Official Format)</h2>
@@ -742,6 +758,7 @@
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <input type="text" id="sheet-exam-name-input" oninput="saveAndRenderExamName()" placeholder="Exam Name (e.g., Insem Exam December 2026)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[240px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                            <input type="text" id="sheet-examiner-search" oninput="populateSheetExaminerDropdown(); renderIssueSheet();" placeholder="Search evaluator name / EMP ID..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[200px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
                             <select id="sheet-examiner-select" onchange="renderIssueSheet()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[200px]">
                                 <option value="">Select Examiner...</option>
                             </select>
@@ -799,142 +816,167 @@
                         </div>
                     </div>
                 </div>
+                    </div>
+                </div>
             </section>
 
-            <!-- TAB 7: IMPORT / EXPORT & SETTINGS -->
+            <!-- TAB 7: IMPORT / EXPORT -->
             <section id="tab-import" class="tab-panel hidden space-y-6">
-                <!-- Live Synced Desk Settings -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+                <!-- Danger Zone -->
+                <div class="bg-rose-50 rounded-2xl border border-rose-200 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <h2 class="text-lg font-bold text-slate-900">Live Synced Desk Settings</h2>
-                        <p class="text-xs text-slate-500">These toggles sync in real time across all connected devices.</p>
+                        <h3 class="text-sm font-bold text-rose-800">Clear All Bundle Data</h3>
+                        <p class="text-xs text-rose-700 mt-0.5">Permanently removes all evaluation bundles, moderation bundles, and activity logs.</p>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <label class="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
-                            <div>
-                                <p class="text-sm font-bold text-slate-900">Backdate Entry Mode</p>
-                                <p class="text-xs text-slate-500">Allow previous date/time entries</p>
+                    <button type="button" onclick="promptClearData()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shadow-sm shrink-0">
+                        Clear All Data
+                    </button>
+                </div>
+
+                <!-- System Preferences -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">System Preferences</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Configure exam session details and scanning behavior.</p>
+                    </div>
+                    <div class="space-y-3">
+                        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5">
+                            <p class="text-xs font-bold text-slate-800">Exam Session Details</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label for="setting-academic-year" class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">Academic Year</label>
+                                        <select id="setting-academic-year" onchange="updateSettingsFromUI()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
+                                            <option value="">Select Year</option>
+                                            <option value="2024-25">2024-25</option>
+                                            <option value="2025-26">2025-26</option>
+                                            <option value="2026-27">2026-27</option>
+                                            <option value="2027-28">2027-28</option>
+                                            <option value="2028-29">2028-29</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="setting-semester" class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">Semester</label>
+                                        <select id="setting-semester" onchange="updateSettingsFromUI()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
+                                            <option value="">Select Sem</option>
+                                            <option value="Sem I">Sem I</option>
+                                            <option value="Sem II">Sem II</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label for="setting-exam-type" class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">Exam Type</label>
+                                        <select id="setting-exam-type" onchange="updateSettingsFromUI()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
+                                            <option value="">Select Type</option>
+                                            <option value="INSEM">INSEM</option>
+                                            <option value="ENDSEM">ENDSEM</option>
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
-                            <input type="checkbox" id="toggle-backdate" onchange="updateSettingsFromUI()" class="w-5 h-5 accent-indigo-600">
-                        </label>
-                        <label class="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
-                            <div>
-                                <p class="text-sm font-bold text-slate-900">On-Screen Signature Pad</p>
-                                <p class="text-xs text-slate-500">Require touch/mouse signature</p>
-                            </div>
-                            <input type="checkbox" id="toggle-signature" onchange="updateSettingsFromUI()" class="w-5 h-5 accent-indigo-600">
-                        </label>
-                        <label class="flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
-                            <div>
-                                <p class="text-sm font-bold text-slate-900">WhatsApp Confirmation Slip</p>
-                                <p class="text-xs text-slate-500">Auto-open WhatsApp receipt</p>
-                            </div>
-                            <input type="checkbox" id="toggle-whatsapp" onchange="updateSettingsFromUI()" class="w-5 h-5 accent-emerald-600">
-                        </label>
+                            <label class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800">Backdate Mode</p>
+                                    <p class="text-[11px] text-slate-500">Allow custom date/time when issuing or returning bundles.</p>
+                                </div>
+                                <input type="checkbox" id="toggle-backdate" onchange="updateSettingsFromUI()" class="w-4 h-4 accent-indigo-600">
+                            </label>
+                            <label class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800">On-Screen Signature Pad</p>
+                                    <p class="text-[11px] text-slate-500">Require evaluator signature on Issue OUT / Return IN.</p>
+                                </div>
+                                <input type="checkbox" id="toggle-signature" onchange="updateSettingsFromUI()" class="w-4 h-4 accent-indigo-600">
+                            </label>
+                            <label class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800">WhatsApp Receipt Slip</p>
+                                    <p class="text-[11px] text-slate-500">Show/open WhatsApp receipt after each transaction.</p>
+                                </div>
+                                <input type="checkbox" id="toggle-whatsapp" onchange="updateSettingsFromUI()" class="w-4 h-4 accent-indigo-600">
+                            </label>
                     </div>
                 </div>
 
-                <!-- Firebase Live Cloud Sync -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-900">Firebase Live Cloud Sync</h2>
-                        <p class="text-xs text-slate-500">Keep all mobile phones and PCs synced automatically.</p>
-                    </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Firebase Database URL</label>
-                            <input type="text" id="firebase-url-input" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-indigo-500" value="https://cap-tracker-4b51b-default-rtdb.asia-southeast1.firebasedatabase.app">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Center / Room ID</label>
-                            <input type="text" id="center-id-input" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-mono outline-none focus:border-indigo-500" value="pict_cap_2026">
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button onclick="pushToCloud()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Push Local Data to Cloud</button>
-                        <button onclick="pullFromCloud(true)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Refresh from Cloud</button>
-                    </div>
-                </div>
-
-                <!-- Excel Import / Export -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Import / Export Bundles & Moderation -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                         <div>
                             <h3 class="text-base font-bold text-slate-900">Evaluation Bundles (Excel)</h3>
-                            <p class="text-xs text-slate-500">Import or export main evaluation bundle assignments.</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Upload assigned evaluator bundles or export the current ledger.</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <button onclick="downloadSampleTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Download Template</button>
-                            <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition">
-                                Upload Excel / CSV
+                            <label class="cursor-pointer px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                                Import Excel / CSV
                                 <input type="file" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)" class="hidden">
                             </label>
-                            <button onclick="exportToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Export Ledger</button>
+                            <button type="button" onclick="downloadSampleTemplate()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Download Template</button>
+                            <button type="button" onclick="exportToExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Export Ledger Excel</button>
                         </div>
                     </div>
 
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                         <div>
                             <h3 class="text-base font-bold text-slate-900">Moderation Bundles (Excel)</h3>
-                            <p class="text-xs text-slate-500">Import or export moderation bundle assignments.</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Upload assigned moderator bundles or export moderation data.</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <button onclick="downloadModTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Download Template</button>
-                            <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition">
-                                Upload Moderation Excel
+                            <label class="cursor-pointer px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                                Import Moderation Excel
                                 <input type="file" accept=".xlsx,.xls,.csv" onchange="handleModFileUpload(event)" class="hidden">
                             </label>
-                            <button onclick="exportModToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Export Moderation</button>
+                            <button type="button" onclick="downloadModTemplate()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Download Template</button>
+                            <button type="button" onclick="exportModToExcel()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">Export Moderation Excel</button>
                         </div>
                     </div>
                 </div>
 
                 <!-- User Management -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-lg font-bold text-slate-900">User Management (Login Accounts)</h2>
-                            <p class="text-xs text-slate-500">Default password for imported users is <span class="font-mono font-bold">pict123</span>.</p>
+                            <h3 class="text-base font-bold text-slate-900">User Management &amp; Logins</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">Add staff/evaluator logins manually or import via Excel.</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
-                            <button onclick="downloadUsersTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Users Template</button>
-                            <label class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition">
-                                Upload Users Excel
+                            <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                                Import Users Excel
                                 <input type="file" accept=".xlsx,.xls,.csv" onchange="handleUsersFileUpload(event)" class="hidden">
                             </label>
+                            <button type="button" onclick="downloadUsersTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Users Template</button>
                         </div>
                     </div>
-                    <form onsubmit="handleAddUser(event)" class="p-5 bg-slate-50 border-b border-slate-200 space-y-3">
-                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                            <input type="text" id="new-user-username" required placeholder="EMP ID / Username" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500">
-                            <input type="text" id="new-user-name" required placeholder="Full Name" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500">
-                            <input type="text" id="new-user-password" value="pict123" required placeholder="Password" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono outline-none focus:border-indigo-500">
-                            <select id="new-user-role" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-xs outline-none focus:border-indigo-500">
+                    <form onsubmit="handleAddUser(event)" class="p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                        <div>
+                            <label for="new-user-username" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">EMP ID / Username</label>
+                            <input type="text" id="new-user-username" required placeholder="e.g. EMP001" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label for="new-user-name" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Full Name</label>
+                            <input type="text" id="new-user-name" required placeholder="e.g. Dr. Rajesh Kulkarni" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label for="new-user-password" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Password</label>
+                            <input type="text" id="new-user-password" value="pict123" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label for="new-user-role" class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Role</label>
+                            <select id="new-user-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
                                 <option value="evaluator">Evaluator</option>
                                 <option value="bundle_staff">Bundle Staff</option>
                                 <option value="mod_staff">Moderation Staff</option>
+                                <option value="both_staff">Bundle + Mod Staff</option>
                                 <option value="admin">Admin</option>
                             </select>
                         </div>
-                        <div class="flex flex-wrap items-center justify-between gap-3">
-                            <div class="flex flex-wrap items-center gap-3 text-xs font-medium text-slate-700">
-                                <span class="text-slate-500 font-semibold">Assign multiple roles (optional):</span>
-                                <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="new-user-roles" value="admin" class="accent-indigo-600"> Admin</label>
-                                <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="new-user-roles" value="bundle_staff" class="accent-indigo-600"> Bundle Staff</label>
-                                <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="new-user-roles" value="mod_staff" class="accent-indigo-600"> Moderation Staff</label>
-                                <label class="inline-flex items-center gap-1.5"><input type="checkbox" name="new-user-roles" value="evaluator" class="accent-indigo-600"> Evaluator</label>
-                            </div>
-                            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">+ Add User</button>
-                        </div>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Add User</button>
                     </form>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase border-b border-slate-200">
                                 <tr>
-                                    <th class="py-2.5 px-3">Username / EMP ID</th>
+                                    <th class="py-2.5 px-3">EMP ID</th>
                                     <th class="py-2.5 px-3">Name</th>
                                     <th class="py-2.5 px-3">Password</th>
-                                    <th class="py-2.5 px-3">Roles</th>
+                                    <th class="py-2.5 px-3">Role(s)</th>
                                     <th class="py-2.5 px-3 text-right">Action</th>
                                 </tr>
                             </thead>
@@ -942,69 +984,67 @@
                         </table>
                     </div>
                 </div>
-
-                <!-- Reset / Clear All Data -->
-                <div class="bg-white rounded-2xl border border-rose-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
-                        <h3 class="text-base font-bold text-rose-900">Clear All Bundle Data</h3>
-                        <p class="text-xs text-rose-700">Deletes all evaluation bundles, moderation bundles, and activity logs (keeps login accounts).</p>
-                    </div>
-                    <button onclick="promptClearData()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition shrink-0">Clear All Data</button>
-                </div>
             </section>
         </div>
     </main>
 
-    <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 text-center text-xs text-slate-500">
-            CAP Center Bundle Tracking System • Offline + Multi-Phone Cloud Sync
-        </div>
-    </footer>
-
     <script>
         const DEFAULT_FIREBASE_URL = 'https://cap-tracker-4b51b-default-rtdb.asia-southeast1.firebasedatabase.app';
         const DEFAULT_CENTER_ID = 'pict_cap_2026';
-        const ADMIN_USERNAME = 'admin';
-        const ADMIN_PASSWORD = 'cap@2026';
-        const DEFAULT_USER_PASSWORD = 'pict123';
 
-        const STORAGE_KEY_RECORDS = 'cap_tracker_records_v1';
-        const STORAGE_KEY_MODERATION = 'cap_tracker_moderation_v1';
-        const STORAGE_KEY_LOGS = 'cap_tracker_logs_v1';
-        const STORAGE_KEY_USERS = 'cap_tracker_users_v1';
-        const STORAGE_KEY_SETTINGS = 'cap_tracker_settings_v1';
-        const STORAGE_KEY_EXAM_NAME = 'cap_tracker_exam_name_v1';
-        const STORAGE_KEY_SESSION = 'cap_tracker_session_v1';
+        const STORAGE_KEY_RECORDS = 'cap_center_records_v1';
+        const STORAGE_KEY_MODERATION = 'cap_center_moderation_v1';
+        const STORAGE_KEY_LOGS = 'cap_center_logs_v1';
+        const STORAGE_KEY_USERS = 'cap_center_users_v1';
+        const STORAGE_KEY_SETTINGS = 'cap_center_settings_v1';
+        const STORAGE_KEY_SESSION = 'cap_center_session_v1';
+        const STORAGE_KEY_EXAM_NAME = 'cap_center_exam_name_v1';
+
+        const ADMIN_USERNAME = 'admin';
+        const ADMIN_PASSWORD = 'admin123';
+        const DEFAULT_USER_PASSWORD = 'pict123';
 
         let records = [];
         let moderationRecords = [];
         let activityLogs = [];
         let appUsers = [];
-        let appSettings = { backdateMode: false, signaturePad: false, whatsappSlip: false };
+        let appSettings = { backdateMode: false, signaturePad: false, whatsappSlip: false, academicYear: '', semester: '', examType: '' };
         let currentUser = null;
         let viewingMyPortal = false;
+        let confirmCallback = null;
         let activeRemarksId = null;
         let pendingSigAction = null;
-        let confirmCallback = null;
-        let isPushingToCloud = false;
         let lastLocalWriteAt = 0;
-        let localUpdatedAt = '';
+        let localUpdatedAt = null;
+        let isPushingToCloud = false;
 
         function escapeHtml(str) {
-            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            return String(str ?? '').replace(/[&<>"']/g, s => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[s]));
         }
 
-        function updateRemark(id, newRemark) {
-            const rec = records.find(r => String(r.id) === String(id));
-            if (!rec) return;
-            rec.remark = newRemark === 'Completed' ? 'Completed' : 'Pending';
-            if (Array.isArray(rec.history) && rec.history.length > 0) {
-                rec.history[rec.history.length - 1].remark = rec.remark;
-            }
-            saveToStorage();
-            pushToCloud();
-            refreshAllViews();
-            showToast('Remark Updated', `${rec.bundleNo} set to ${rec.remark}.`, 'info');
+        function getExamName() {
+            const input = document.getElementById('sheet-exam-name-input');
+            const custom = input ? input.value.trim() : (() => {
+                try { return localStorage.getItem(STORAGE_KEY_EXAM_NAME) || ''; } catch (e) { return ''; }
+            })();
+            if (custom) return custom;
+            const parts = [];
+            if (appSettings.examType) parts.push(`${appSettings.examType} Exam`);
+            if (appSettings.semester) parts.push(appSettings.semester);
+            if (appSettings.academicYear) parts.push(`A.Y. ${appSettings.academicYear}`);
+            return parts.join(' • ');
+        }
+
+        function saveAndRenderExamName() {
+            const name = getExamName();
+            try { localStorage.setItem(STORAGE_KEY_EXAM_NAME, name); } catch (e) {}
+            renderIssueSheet();
         }
 
         function getActiveUncompletedBundle(empCode, excludeId = null) {
@@ -1012,18 +1052,44 @@
             return records.find(r =>
                 String(r.empCode || '').trim().toLowerCase() === code &&
                 String(r.id) !== String(excludeId) &&
-                (r.status === 'Issued' || (r.status === 'Returned' && r.remark !== 'Completed'))
+                r.status === 'Issued'
             ) || null;
         }
 
-        function handleScanSubmit(e) {
-            e.preventDefault();
-            const q = document.getElementById('scan-input').value.trim();
+        function updateRemark(id, value) {
+            const rec = records.find(r => String(r.id) === String(id));
+            if (!rec) return;
+            rec.remark = value === 'Completed' ? 'Completed' : 'Pending';
+            saveToStorage();
+            pushToCloud();
+            refreshAllViews();
+            showToast('Remark Updated', `${rec.bundleNo} marked ${rec.remark}.`, 'success');
+        }
+
+        function autoAddUserIfMissing(empCode, name) {
+            const code = String(empCode || '').trim();
+            if (!code) return false;
+            const exists = appUsers.some(u => String(u.username || '').trim().toLowerCase() === code.toLowerCase());
+            if (exists) return false;
+            appUsers.push({ username: code, name: name || code, password: DEFAULT_USER_PASSWORD, role: 'evaluator', roles: ['evaluator'] });
+            return true;
+        }
+
+        function handleScanSubmit(event) {
+            if (event && event.preventDefault) event.preventDefault();
+            const q = (document.getElementById('scan-input')?.value || '').trim();
             if (!q) {
-                document.getElementById('scan-results').innerHTML = '';
+                const container = document.getElementById('scan-results');
+                if (container) container.innerHTML = '';
                 return;
             }
             renderScanResults(q);
+        }
+
+        function resetTodayTxDate() {
+            const dateInput = document.getElementById('today-tx-date-filter');
+            if (dateInput) dateInput.value = getLocalDateStr(new Date());
+            renderTodayTransactions();
         }
 
         function renderScanResults(query) {
@@ -1186,9 +1252,22 @@
             const tb = document.getElementById('toggle-backdate');
             const ts = document.getElementById('toggle-signature');
             const tw = document.getElementById('toggle-whatsapp');
+            const ay = document.getElementById('setting-academic-year');
+            const sem = document.getElementById('setting-semester');
+            const et = document.getElementById('setting-exam-type');
             if (tb) tb.checked = !!appSettings.backdateMode;
             if (ts) ts.checked = !!appSettings.signaturePad;
             if (tw) tw.checked = !!appSettings.whatsappSlip;
+            if (ay) ay.value = appSettings.academicYear || '';
+            if (sem) sem.value = appSettings.semester || '';
+            if (et) et.value = appSettings.examType || '';
+            const subtitle = document.getElementById('header-exam-subtitle');
+            if (subtitle) {
+                const sessionParts = [appSettings.examType, appSettings.semester, appSettings.academicYear].filter(Boolean);
+                subtitle.textContent = sessionParts.length
+                    ? `${sessionParts.join(' • ')} • In-Out Ledger & Moderation`
+                    : 'Centralized Assessment Process • In-Out Ledger & Moderation';
+            }
             document.getElementById('backdate-wrapper')?.classList.toggle('hidden', !appSettings.backdateMode);
             document.getElementById('backdate-indicator')?.classList.toggle('hidden', !appSettings.backdateMode);
         }
@@ -1197,7 +1276,11 @@
             appSettings.backdateMode = !!document.getElementById('toggle-backdate')?.checked;
             appSettings.signaturePad = !!document.getElementById('toggle-signature')?.checked;
             appSettings.whatsappSlip = !!document.getElementById('toggle-whatsapp')?.checked;
+            appSettings.academicYear = document.getElementById('setting-academic-year')?.value || '';
+            appSettings.semester = document.getElementById('setting-semester')?.value || '';
+            appSettings.examType = document.getElementById('setting-exam-type')?.value || '';
             applySettingsUI();
+            renderIssueSheet();
             saveToStorage();
             pushToCloud();
             showToast('Settings Saved', 'Updated and synced to all devices.', 'success');
@@ -2167,41 +2250,47 @@
                 `).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400">All assigned staff have reported!</td></tr>`;
             }
 
-            // 4. Examiner's Issue Sheet (Official Format)
             populateSheetExaminerDropdown();
             renderIssueSheet();
         }
 
-        // EXAMINER'S ISSUE SHEET (Official Format — Updated per attached file)
-        function getExamName() {
-            return (document.getElementById('sheet-exam-name-input')?.value || '').trim();
-        }
-
-        function saveAndRenderExamName() {
-            try {
-                localStorage.setItem(STORAGE_KEY_EXAM_NAME, getExamName());
-            } catch (e) {}
-            pushToCloud();
-            renderIssueSheet();
+        function switchReportPanel(reportKey) {
+            const keys = ['daily', 'pending', 'notreported', 'issuesheet'];
+            keys.forEach(k => {
+                const card = document.getElementById(`report-card-${k}`);
+                if (card) card.classList.toggle('hidden', k !== reportKey);
+            });
+            document.querySelectorAll('.report-nav-btn').forEach(btn => {
+                const active = btn.dataset.report === reportKey;
+                btn.classList.toggle('bg-indigo-50', active);
+                btn.classList.toggle('text-indigo-700', active);
+                btn.classList.toggle('border-indigo-200', active);
+                btn.classList.toggle('font-semibold', active);
+                btn.classList.toggle('text-slate-600', !active);
+                btn.classList.toggle('border-transparent', !active);
+                btn.classList.toggle('font-medium', !active);
+            });
         }
 
         function populateSheetExaminerDropdown() {
             const sel = document.getElementById('sheet-examiner-select');
             if (!sel) return;
             const prev = sel.value;
+            const search = (document.getElementById('sheet-examiner-search')?.value || '').trim().toLowerCase();
             const map = new Map();
             records.forEach(r => {
                 const sub = (r.subject || '').trim();
                 const key = `${r.empCode}||${sub}`;
+                const label = sub ? `${r.evaluatorName} (${r.empCode}) — ${sub}` : `${r.evaluatorName} (${r.empCode})`;
+                if (search && !label.toLowerCase().includes(search)) return;
                 if (!map.has(key)) {
-                    const label = sub ? `${r.evaluatorName} (${r.empCode}) — ${sub}` : `${r.evaluatorName} (${r.empCode})`;
                     map.set(key, label);
                 }
             });
             const opts = [...map.entries()].map(([key, label]) =>
                 `<option value="${escapeHtml(key)}">${escapeHtml(label)}</option>`
             ).join('');
-            sel.innerHTML = opts || `<option value="">No Examiners Loaded</option>`;
+            sel.innerHTML = opts || `<option value="">${search ? 'No Matching Examiners' : 'No Examiners Loaded'}</option>`;
             if (map.has(prev)) sel.value = prev;
         }
 
@@ -2240,6 +2329,7 @@
                     list.push(r);
                 }
             });
+            list.sort((a, b) => new Date(a.issueTime || a.returnTime || 0) - new Date(b.issueTime || b.returnTime || 0));
             const rowsHtml = list.map(r => {
                 const dateStr = formatShortDate(r.issueTime || r.returnTime) || '—';
                 const qty = r.qty || 35;
@@ -2283,6 +2373,7 @@
                     list.push(r);
                 }
             });
+            list.sort((a, b) => new Date(a.issueTime || a.returnTime || 0) - new Date(b.issueTime || b.returnTime || 0));
             const first = assignedBundles[0];
             const firstSubCode = first.subjectCode || first.subject_code || first['Subject Code'] || '';
             const subjectLabel = firstSubCode ? `${firstSubCode} - ${first.subject}` : first.subject;
@@ -2338,6 +2429,7 @@
                         list.push(r);
                     }
                 });
+                list.sort((a, b) => new Date(a.issueTime || a.returnTime || 0) - new Date(b.issueTime || b.returnTime || 0));
                 const first = assignedBundles[0];
                 const firstSubCode = first.subjectCode || first.subject_code || first['Subject Code'] || '';
                 const subjectLabel = firstSubCode ? `${firstSubCode} - ${first.subject}` : first.subject;
@@ -2400,6 +2492,7 @@
                         list.push(r);
                     }
                 });
+                list.sort((a, b) => new Date(a.issueTime || a.returnTime || 0) - new Date(b.issueTime || b.returnTime || 0));
                 const first = assignedBundles[0];
                 const rows = list.map(r => {
                     const dateStr = formatShortDate(r.issueTime || r.returnTime) || '';
@@ -2603,9 +2696,12 @@
         function renderTodayTransactions() {
             const tbody = document.getElementById('today-tx-body');
             if (!tbody) return;
-            const todayStr = getLocalDateStr(new Date());
+            const dateInput = document.getElementById('today-tx-date-filter');
+            const todayDefault = getLocalDateStr(new Date());
+            if (dateInput && !dateInput.value) dateInput.value = todayDefault;
+            const selectedDateStr = (dateInput && dateInput.value) ? dateInput.value : todayDefault;
             const dateLabel = document.getElementById('today-tx-date');
-            if (dateLabel) dateLabel.textContent = formatShortDate(new Date().toISOString());
+            if (dateLabel) dateLabel.textContent = formatShortDate(`${selectedDateStr}T00:00:00`);
 
             const txList = [];
             records.forEach(r => {
@@ -2616,7 +2712,7 @@
                 entries.forEach(h => {
                     if (h.issueTime) {
                         const d = new Date(h.issueTime);
-                        if (!isNaN(d.getTime()) && getLocalDateStr(d) === todayStr) {
+                        if (!isNaN(d.getTime()) && getLocalDateStr(d) === selectedDateStr) {
                             txList.push({
                                 recordId: r.id,
                                 status: r.status,
@@ -2634,7 +2730,7 @@
                     }
                     if (h.returnTime) {
                         const d = new Date(h.returnTime);
-                        if (!isNaN(d.getTime()) && getLocalDateStr(d) === todayStr) {
+                        if (!isNaN(d.getTime()) && getLocalDateStr(d) === selectedDateStr) {
                             txList.push({
                                 recordId: r.id,
                                 status: r.status,
@@ -2663,7 +2759,7 @@
             if (inEl) inEl.textContent = inCount;
 
             if (!txList.length) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No Issue OUT or Return IN transactions recorded today.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">No Issue OUT or Return IN transactions recorded on ${escapeHtml(formatShortDate(`${selectedDateStr}T00:00:00`))}.</td></tr>`;
                 return;
             }
 
