@@ -381,6 +381,10 @@
                             <select id="filter-class" onchange="renderMasterTable()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none">
                                 <option value="ALL">All Classes</option>
                             </select>
+                            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm whitespace-nowrap">
+                                Upload Excel
+                                <input type="file" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)" class="hidden">
+                            </label>
                         </div>
                     </div>
                     <div class="overflow-x-hidden">
@@ -569,18 +573,26 @@
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <h2 class="text-lg font-bold text-slate-900">Edit Uploaded Data</h2>
-                        <input type="text" id="edit-data-search" oninput="renderEditDataTable()" placeholder="Search records..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none sm:w-64">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="edit-data-search" oninput="renderEditDataTable()" placeholder="Search records..." class="px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none sm:w-64">
+                            <button type="button" onclick="downloadSampleTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition whitespace-nowrap">Download Template</button>
+                            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition shadow-sm whitespace-nowrap">
+                                Upload Excel
+                                <input type="file" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)" class="hidden">
+                            </label>
+                        </div>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs">
                             <thead class="bg-slate-50 text-slate-600 text-[11px] uppercase border-b border-slate-200">
                                 <tr>
-                                    <th class="py-2.5 px-2">Emp Code</th>
-                                    <th class="py-2.5 px-2">Evaluator</th>
-                                    <th class="py-2.5 px-2">Mobile</th>
-                                    <th class="py-2.5 px-2">Subject</th>
-                                    <th class="py-2.5 px-2">Bundle #</th>
-                                    <th class="py-2.5 px-2 text-right">Action</th>
+                                    <th class="py-3 px-2">Emp Code</th>
+                                    <th class="py-3 px-2">Evaluator Name</th>
+                                    <th class="py-3 px-2">Mobile</th>
+                                    <th class="py-3 px-2">Subject</th>
+                                    <th class="py-3 px-2">Bundle #</th>
+                                    <th class="py-3 px-2 text-center">QTY</th>
+                                    <th class="py-3 px-2 text-right">Action</th>
                                 </tr>
                             </thead>
                             <tbody id="edit-data-body" class="divide-y divide-slate-100"></tbody>
@@ -611,13 +623,12 @@
                     <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
                             <h2 class="text-lg font-bold text-slate-900">Daily Completed Bundle Details Report</h2>
-                            <p class="text-xs text-slate-500 mt-0.5">All bundles marked with Remark = Completed.</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Bundles marked Completed on the selected date.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2 no-print">
-                            <input type="date" id="report-daily-date" onchange="renderReports()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs outline-none focus:border-indigo-500">
-                            <button onclick="setDailyReportDate('today')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Today</button>
-                            <button onclick="setDailyReportDate('yesterday')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Yesterday</button>
-                            <button onclick="setDailyReportDate('all')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">All Dates</button>
+                            <input type="date" id="report-daily-date" onchange="renderReports()" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white outline-none">
+                            <button type="button" onclick="setDailyReportDate('today')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">Today</button>
+                            <button type="button" onclick="setDailyReportDate('all')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">All</button>
                             <button onclick="exportDailyCompletedExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Export Excel</button>
                             <button onclick="printReport('daily')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Print / PDF</button>
                         </div>
@@ -2065,15 +2076,16 @@
                     <td class="py-2 px-2"><input value="${escapeHtml(r.mobile || '')}" onchange="rField('${r.id}','mobile',this.value)" class="w-full px-2 py-1 border rounded"></td>
                     <td class="py-2 px-2"><input value="${escapeHtml(r.subject)}" onchange="rField('${r.id}','subject',this.value)" class="w-full px-2 py-1 border rounded"></td>
                     <td class="py-2 px-2"><input value="${escapeHtml(r.bundleNo)}" onchange="rField('${r.id}','bundleNo',this.value)" class="w-full px-2 py-1 border rounded font-mono font-bold"></td>
+                    <td class="py-2 px-2"><input type="number" min="1" value="${escapeHtml(r.qty || 35)}" onchange="rField('${r.id}','qty',parseInt(this.value,10)||35)" class="w-16 px-2 py-1 border rounded font-mono text-center"></td>
                     <td class="py-2 px-2 text-right"><button onclick="deleteRec('${r.id}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 font-semibold">Delete</button></td>
                 </tr>
-            `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No records.</td></tr>`;
+            `).join('') : `<tr><td colspan="7" class="py-6 text-center text-slate-400">No records.</td></tr>`;
         }
 
         function rField(id, field, val) {
             const rec = records.find(r => r.id === id);
             if (!rec) return;
-            rec[field] = val.trim();
+            rec[field] = typeof val === 'string' ? val.trim() : val;
             saveToStorage();
             pushToCloud();
             refreshAllViews();
@@ -2837,7 +2849,7 @@
                         const branch = pick(['branch', 'department']) || 'Engineering';
                         const className = pick(['class', 'year']) || 'FE';
                         const mobile = pick(['mobilenumber', 'mobile', 'phone', 'contact']);
-                        const qty = parseInt(pick(['qty', 'quantity', 'scripts']), 10) || 35;
+                        const qty = parseInt(pick(['qty', 'quantity', 'scripts', 'noofscripts', 'papers', 'count', 'answerbooks']), 10) || 35;
                         if (autoAddUserIfMissing(empCode, name)) usersAdded++;
                         bundleRaw.split(/[,;|]+/).map(s => s.trim()).filter(Boolean).forEach(bundleNo => {
                             records.push({ id: `${empCode}-${bundleNo}-${Date.now()}-${idx}`, empCode, evaluatorName: name, mobile, subjectCode, subject, branch, className, bundleNo, qty, status: 'Pending', remark: 'Pending', issueTime: null, returnTime: null });
@@ -2902,7 +2914,24 @@
         }
 
         function downloadSampleTemplate() {
-            const ws = XLSX.utils.json_to_sheet([{ 'Employee Code': 'EMP001', 'Evaluator Name': 'Dr. Rajesh Kulkarni', 'Mobile Number': '9876543210', 'Subject': 'Data Structures', 'Branch': 'Computer', 'Class': 'SE', 'Assigned Bundle Numbers': '1, 2' }]);
+            const rows = records.length
+                ? records.map(r => ({
+                    'Emp Code': r.empCode || '',
+                    'Evaluator Name': r.evaluatorName || '',
+                    'Mobile': r.mobile || '',
+                    'Subject': r.subject || '',
+                    'Bundle #': r.bundleNo || '',
+                    'QTY': r.qty || 35
+                }))
+                : [{
+                    'Emp Code': 'EMP001',
+                    'Evaluator Name': 'Dr. Rajesh Kulkarni',
+                    'Mobile': '9876543210',
+                    'Subject': 'Data Structures',
+                    'Bundle #': '1, 2',
+                    'QTY': 35
+                }];
+            const ws = XLSX.utils.json_to_sheet(rows);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Template');
             XLSX.writeFile(wb, 'CAP_Bundle_Template.xlsx');
