@@ -1722,6 +1722,7 @@
         }
 
         function getFirebaseEndpoint() { return `${DEFAULT_FIREBASE_URL}/${DEFAULT_CENTER_ID}.json`; }
+        function getFirebaseUpdatedAtEndpoint() { return `${DEFAULT_FIREBASE_URL}/${DEFAULT_CENTER_ID}/updatedAt.json`; }
         function setCloudStatus(ok, text) {
             const label = document.getElementById('cloud-status-text');
             const dot = document.getElementById('cloud-status-dot');
@@ -1754,6 +1755,18 @@
         async function pullFromCloud(showMsg = false) {
             if (!showMsg && (isPushingToCloud || (Date.now() - lastLocalMutationAt < 3000))) return;
             try {
+                // Lightweight check: download only updatedAt (~25 bytes) instead of the entire DB every poll
+                if (!showMsg && localUpdatedAt) {
+                    const metaRes = await fetch(getFirebaseUpdatedAtEndpoint(), { cache: 'no-store' });
+                    if (metaRes.ok) {
+                        const cloudUpdatedAt = await metaRes.json();
+                        if (cloudUpdatedAt && new Date(cloudUpdatedAt) <= new Date(localUpdatedAt)) {
+                            setCloudStatus(true, 'Live Cloud Sync');
+                            return;
+                        }
+                    }
+                }
+
                 const res = await fetch(getFirebaseEndpoint(), { cache: 'no-store' });
                 if (!res.ok) throw new Error();
                 const data = await res.json();
@@ -3500,7 +3513,7 @@
             applySettingsUI();
             refreshAllViews();
             pullFromCloud();
-            setInterval(pullFromCloud, 2000);
+            setInterval(pullFromCloud, 15000);
             window.addEventListener('focus', pullFromCloud);
             document.addEventListener('visibilitychange', () => { if (!document.hidden) pullFromCloud(); });
             try {
