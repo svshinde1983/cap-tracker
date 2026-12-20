@@ -1225,8 +1225,9 @@
             container.innerHTML = matches.map(r => {
                 const isCompleted = r.status === 'Returned' && r.remark === 'Completed';
                 const isBlocked = isCompleted || (r.status !== 'Issued' && !!getActiveUncompletedBundle(r.empCode, r.id));
+                const isReturnDisabled = isCompleted || r.status !== 'Issued';
                 const issueBtn = `<button onclick="issueBundle('${r.id}')" ${isBlocked ? 'disabled' : ''} class="px-4 py-2 rounded-xl ${isBlocked ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-amber-500 hover:bg-amber-600 text-white'} text-xs font-bold transition">${isCompleted ? 'Completed' : (r.status === 'Returned' ? 'Re-Issue' : 'Issue OUT')}</button>`;
-                const returnBtn = `<button onclick="openRemarksModal('${r.id}', '${escapeHtml(prefillNote).replace(/'/g, "\\'")}')" ${isCompleted ? 'disabled' : ''} class="px-4 py-2 rounded-xl ${isCompleted ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-xs font-bold transition">Return IN</button>`;
+                const returnBtn = `<button onclick="openRemarksModal('${r.id}', '${escapeHtml(prefillNote).replace(/'/g, "\\'")}')" ${isReturnDisabled ? 'disabled' : ''} class="px-4 py-2 rounded-xl ${isReturnDisabled ? 'bg-slate-200 text-slate-400 cursor-not-allowed' : 'bg-emerald-600 hover:bg-emerald-700 text-white'} text-xs font-bold transition">Return IN</button>`;
                 return `<div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
