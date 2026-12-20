@@ -769,22 +769,22 @@
 
                 <!-- 4. Examiner's Issue Sheet (Official Format) -->
                 <div id="report-card-issuesheet" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
-                        <div>
+                    <div class="p-5 border-b border-slate-200 flex flex-col gap-3 no-print">
+                        <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
                             <h2 class="text-lg font-bold text-slate-900">Examiner's Issue Sheet (Official Format)</h2>
                             <p class="text-xs text-slate-500">Every issue and return entry formatted like the PICT CAP printed sheet.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <input type="text" id="sheet-exam-name-input" oninput="saveAndRenderExamName()" placeholder="Exam Name (e.g., Insem Exam December 2026)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[240px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-                            <input type="text" id="sheet-examiner-search" oninput="populateSheetExaminerDropdown(); renderIssueSheet();" placeholder="Search evaluator name / EMP ID..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[200px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-                            <select id="sheet-examiner-select" onchange="renderIssueSheet()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[200px]">
+                            <input type="text" id="sheet-exam-name-input" oninput="saveAndRenderExamName()" placeholder="Exam Name (e.g., Insem Exam December 2026)" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none flex-1 min-w-[220px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                            <input type="text" id="sheet-examiner-search" oninput="populateSheetExaminerDropdown(); renderIssueSheet();" placeholder="Search evaluator name / EMP ID..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none flex-1 min-w-[200px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                            <select id="sheet-examiner-select" onchange="renderIssueSheet()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none flex-1 min-w-[220px]">
                                 <option value="">Select Examiner...</option>
                             </select>
-                            <button onclick="exportIssueSheetExcel()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Download Excel</button>
-                            <button onclick="exportAllIssueSheetsExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Download All (Excel)</button>
-                            <button onclick="exportAllIssueSheetsWord()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">Download All (Word)</button>
-                            <button onclick="exportAllIssueSheetsPDF()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Download All (PDF)</button>
-                            <button onclick="printReport('issuesheet')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Print / Save PDF</button>
+                            <button onclick="exportIssueSheetExcel()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition whitespace-nowrap">Download Excel</button>
+                            <button onclick="exportAllIssueSheetsExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition whitespace-nowrap">Download All (Excel)</button>
+                            <button onclick="exportAllIssueSheetsWord()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition whitespace-nowrap">Download All (Word)</button>
+                            <button onclick="exportAllIssueSheetsPDF()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition whitespace-nowrap">Download All (PDF)</button>
+                            <button onclick="printReport('issuesheet')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition whitespace-nowrap">Print / Save PDF</button>
                         </div>
                     </div>
 
@@ -826,9 +826,21 @@
                         </div>
 
                         <div class="flex justify-between items-end mt-10 text-xs font-semibold">
-                            <div>
-                                <p>CAP Director</p>
-                                <p>PICT, Pune</p>
+                            <div class="flex items-end gap-16">
+                                <div class="text-center min-w-[160px]">
+                                    <div class="h-12 flex items-end justify-center mb-1">
+                                        <img id="sheet-sig-cap-director" src="" alt="" class="hidden max-h-12 max-w-[150px] object-contain">
+                                    </div>
+                                    <p class="border-t border-slate-700 pt-1">CAP Director</p>
+                                    <p class="font-normal text-slate-600 mt-0.5">PICT, Pune</p>
+                                </div>
+                                <div class="text-center min-w-[160px]">
+                                    <div class="h-12 flex items-end justify-center mb-1">
+                                        <img id="sheet-sig-asst-cap-director" src="" alt="" class="hidden max-h-12 max-w-[150px] object-contain">
+                                    </div>
+                                    <p class="border-t border-slate-700 pt-1">Assistant CAP Director</p>
+                                    <p class="font-normal text-slate-600 mt-0.5">PICT, Pune</p>
+                                </div>
                             </div>
                             <div class="text-slate-700">1</div>
                         </div>
@@ -837,21 +849,21 @@
 
                 <!-- 5. CAP Evaluation Certificate (Subjectwise) -->
                 <div id="report-card-certificate" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
-                        <div>
+                    <div class="p-5 border-b border-slate-200 flex flex-col gap-3 no-print">
+                        <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
                             <h2 class="text-lg font-bold text-slate-900">CAP Evaluation Certificate (Subjectwise)</h2>
                             <p class="text-xs text-slate-500">Official evaluation completion certificate per evaluator and subject.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <input type="text" id="cert-examiner-search" oninput="populateCertificateDropdown(); renderCertificate();" placeholder="Search evaluator name / EMP ID / subject..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[220px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
-                            <select id="cert-examiner-select" onchange="renderCertificate()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none min-w-[220px]">
+                            <input type="text" id="cert-examiner-search" oninput="populateCertificateDropdown(); renderCertificate();" placeholder="Search evaluator name / EMP ID / subject..." class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none flex-1 min-w-[200px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100">
+                            <select id="cert-examiner-select" onchange="renderCertificate()" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white outline-none flex-1 min-w-[220px]">
                                 <option value="">Select Evaluator (Subjectwise)...</option>
                             </select>
-                            <button onclick="printReport('certificate')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">Print / Save PDF</button>
-                            <button onclick="openCertificateMailto()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Open Email App</button>
-                            <button onclick="sendCertificateEmailJS()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">Send Email(Auto)(200 Emails Per/M)</button>
-                            <button onclick="exportAllCertificatesWord()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">Download All (Word)</button>
-                            <button onclick="exportAllCertificatesPDF()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">Download All (PDF)</button>
+                            <button onclick="printReport('certificate')" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition whitespace-nowrap">Print / Save PDF</button>
+                            <button onclick="openCertificateMailto()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition whitespace-nowrap">Open Email App</button>
+                            <button onclick="sendCertificateEmailJS()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition whitespace-nowrap">Send Email(Auto)(200 Emails Per/M)</button>
+                            <button onclick="exportAllCertificatesWord()" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition whitespace-nowrap">Download All (Word)</button>
+                            <button onclick="exportAllCertificatesPDF()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition whitespace-nowrap">Download All (PDF)</button>
                         </div>
                     </div>
 
@@ -877,10 +889,10 @@
                             </div>
 
                             <p class="text-sm sm:text-base leading-relaxed text-slate-800 text-justify mb-6">
-                                This is to certify that <strong id="cert-examiner-name" class="uppercase underline decoration-dotted">______________________</strong>
+                                This is to certify that <strong id="cert-examiner-name" class="uppercase">______________________</strong>
                                 (EMP ID: <strong id="cert-emp-id-text">________</strong>), has successfully completed the assessment / evaluation work
                                 at the CAP Center, SCTR's Pune Institute of Computer Technology, Pune, for the subject
-                                <strong id="cert-subject" class="underline decoration-dotted">______________________</strong>
+                                <strong id="cert-subject">______________________</strong>
                                 (<strong id="cert-branch-class">________</strong>) as per the details given below:
                             </p>
 
@@ -903,16 +915,34 @@
                                 We sincerely appreciate their valuable contribution, dedication, and timely completion of the examination assessment work.
                             </p>
 
-                            <div class="grid grid-cols-2 gap-6 pt-6 text-xs sm:text-sm font-bold text-slate-900">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 text-xs font-bold text-slate-900 text-center">
                                 <div>
-                                    <div class="h-10"></div>
-                                    <p class="border-t border-slate-700 inline-block pt-1 px-4">CAP Director</p>
-                                    <p class="text-xs font-normal text-slate-600 mt-0.5">CAP Center, PICT, Pune</p>
+                                    <div class="h-12 flex items-end justify-center mb-1">
+                                        <img id="cert-sig-cap-director" src="" alt="" class="hidden max-h-12 object-contain">
+                                    </div>
+                                    <p class="border-t border-slate-700 inline-block pt-1 px-2">CAP Director</p>
+                                    <p class="text-[11px] font-normal text-slate-600 mt-0.5">CAP Center, PICT, Pune</p>
                                 </div>
-                                <div class="text-right">
-                                    <div class="h-10"></div>
-                                    <p class="border-t border-slate-700 inline-block pt-1 px-4">Principal / Controller of Exams</p>
-                                    <p class="text-xs font-normal text-slate-600 mt-0.5">PICT, Pune - 411043</p>
+                                <div>
+                                    <div class="h-12 flex items-end justify-center mb-1">
+                                        <img id="cert-sig-asst-cap-director" src="" alt="" class="hidden max-h-12 object-contain">
+                                    </div>
+                                    <p class="border-t border-slate-700 inline-block pt-1 px-2">Deputy CAP Director</p>
+                                    <p class="text-[11px] font-normal text-slate-600 mt-0.5">CAP Center, PICT, Pune</p>
+                                </div>
+                                <div>
+                                    <div class="h-12 flex items-end justify-center mb-1">
+                                        <img id="cert-sig-coe" src="" alt="" class="hidden max-h-12 object-contain">
+                                    </div>
+                                    <p class="border-t border-slate-700 inline-block pt-1 px-2">COE</p>
+                                    <p class="text-[11px] font-normal text-slate-600 mt-0.5">CAP Center, PICT, Pune</p>
+                                </div>
+                                <div>
+                                    <div class="h-12 flex items-end justify-center mb-1">
+                                        <img id="cert-sig-principal" src="" alt="" class="hidden max-h-12 object-contain">
+                                    </div>
+                                    <p class="border-t border-slate-700 inline-block pt-1 px-2">Principal</p>
+                                    <p class="text-[11px] font-normal text-slate-600 mt-0.5">CAP Center, PICT, Pune</p>
                                 </div>
                             </div>
                         </div>
@@ -1004,6 +1034,84 @@
                                     <input type="text" id="setting-emailjs-service" onchange="updateSettingsFromUI()" placeholder="Service ID (e.g. service_xxx)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
                                     <input type="text" id="setting-emailjs-template" onchange="updateSettingsFromUI()" placeholder="Template ID (e.g. template_xxx)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
                                     <input type="text" id="setting-emailjs-publickey" onchange="updateSettingsFromUI()" placeholder="Public Key" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white outline-none focus:border-indigo-500">
+                                </div>
+                            </div>
+                            <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800">Official Signatures (PNG / JPG)</p>
+                                    <p class="text-[11px] text-slate-500">Upload signature images for certificates and issue sheets. Transparent PNGs work best.</p>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                                    <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[11px] font-bold text-slate-700">Asst. CAP Director</span>
+                                            <button type="button" onclick="clearOfficialSignature('sigAsstCapDirector')" class="text-[10px] font-semibold text-rose-600 hover:underline">Clear</button>
+                                        </div>
+                                        <div class="h-12 rounded bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center overflow-hidden">
+                                            <img id="preview-sigAsstCapDirector" src="" alt="" class="hidden max-h-11 max-w-full object-contain">
+                                            <span id="empty-sigAsstCapDirector" class="text-[10px] text-slate-400">No signature</span>
+                                        </div>
+                                        <label class="block text-center cursor-pointer px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+                                            Upload Image
+                                            <input type="file" accept="image/*" onchange="handleOfficialSignatureUpload(event, 'sigAsstCapDirector')" class="hidden">
+                                        </label>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[11px] font-bold text-slate-700">CAP Director</span>
+                                            <button type="button" onclick="clearOfficialSignature('sigCapDirector')" class="text-[10px] font-semibold text-rose-600 hover:underline">Clear</button>
+                                        </div>
+                                        <div class="h-12 rounded bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center overflow-hidden">
+                                            <img id="preview-sigCapDirector" src="" alt="" class="hidden max-h-11 max-w-full object-contain">
+                                            <span id="empty-sigCapDirector" class="text-[10px] text-slate-400">No signature</span>
+                                        </div>
+                                        <label class="block text-center cursor-pointer px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+                                            Upload Image
+                                            <input type="file" accept="image/*" onchange="handleOfficialSignatureUpload(event, 'sigCapDirector')" class="hidden">
+                                        </label>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[11px] font-bold text-slate-700">COE</span>
+                                            <button type="button" onclick="clearOfficialSignature('sigCoe')" class="text-[10px] font-semibold text-rose-600 hover:underline">Clear</button>
+                                        </div>
+                                        <div class="h-12 rounded bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center overflow-hidden">
+                                            <img id="preview-sigCoe" src="" alt="" class="hidden max-h-11 max-w-full object-contain">
+                                            <span id="empty-sigCoe" class="text-[10px] text-slate-400">No signature</span>
+                                        </div>
+                                        <label class="block text-center cursor-pointer px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+                                            Upload Image
+                                            <input type="file" accept="image/*" onchange="handleOfficialSignatureUpload(event, 'sigCoe')" class="hidden">
+                                        </label>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[11px] font-bold text-slate-700">Deputy COE</span>
+                                            <button type="button" onclick="clearOfficialSignature('sigDeputyCoe')" class="text-[10px] font-semibold text-rose-600 hover:underline">Clear</button>
+                                        </div>
+                                        <div class="h-12 rounded bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center overflow-hidden">
+                                            <img id="preview-sigDeputyCoe" src="" alt="" class="hidden max-h-11 max-w-full object-contain">
+                                            <span id="empty-sigDeputyCoe" class="text-[10px] text-slate-400">No signature</span>
+                                        </div>
+                                        <label class="block text-center cursor-pointer px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+                                            Upload Image
+                                            <input type="file" accept="image/*" onchange="handleOfficialSignatureUpload(event, 'sigDeputyCoe')" class="hidden">
+                                        </label>
+                                    </div>
+                                    <div class="bg-white p-2.5 rounded-lg border border-slate-200 space-y-2">
+                                        <div class="flex items-center justify-between">
+                                            <span class="text-[11px] font-bold text-slate-700">Principal</span>
+                                            <button type="button" onclick="clearOfficialSignature('sigPrincipal')" class="text-[10px] font-semibold text-rose-600 hover:underline">Clear</button>
+                                        </div>
+                                        <div class="h-12 rounded bg-slate-50 border border-dashed border-slate-300 flex items-center justify-center overflow-hidden">
+                                            <img id="preview-sigPrincipal" src="" alt="" class="hidden max-h-11 max-w-full object-contain">
+                                            <span id="empty-sigPrincipal" class="text-[10px] text-slate-400">No signature</span>
+                                        </div>
+                                        <label class="block text-center cursor-pointer px-2 py-1 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold">
+                                            Upload Image
+                                            <input type="file" accept="image/*" onchange="handleOfficialSignatureUpload(event, 'sigPrincipal')" class="hidden">
+                                        </label>
+                                    </div>
                                 </div>
                             </div>
                     </div>
@@ -1121,7 +1229,7 @@
         let moderationRecords = [];
         let activityLogs = [];
         let appUsers = [];
-        let appSettings = { backdateMode: false, signaturePad: false, whatsappSlip: false, academicYear: '', semester: '', examType: '', emailjsServiceId: '', emailjsTemplateId: '', emailjsPublicKey: '' };
+        let appSettings = { backdateMode: false, signaturePad: false, whatsappSlip: false, academicYear: '', semester: '', examType: '', emailjsServiceId: '', emailjsTemplateId: '', emailjsPublicKey: '', sigAsstCapDirector: '', sigCapDirector: '', sigCoe: '', sigDeputyCoe: '', sigPrincipal: '' };
         let currentUser = null;
         let viewingMyPortal = false;
         let confirmCallback = null;
@@ -1380,8 +1488,61 @@
             if (ejS) ejS.value = appSettings.emailjsServiceId || '';
             if (ejT) ejT.value = appSettings.emailjsTemplateId || '';
             if (ejK) ejK.value = appSettings.emailjsPublicKey || '';
+            ['sigAsstCapDirector', 'sigCapDirector', 'sigCoe', 'sigDeputyCoe', 'sigPrincipal'].forEach(key => {
+                const img = document.getElementById(`preview-${key}`);
+                const empty = document.getElementById(`empty-${key}`);
+                const data = appSettings[key] || '';
+                if (img) {
+                    img.src = data;
+                    img.classList.toggle('hidden', !data);
+                }
+                if (empty) empty.classList.toggle('hidden', !!data);
+            });
+            applyCertificateSignatures();
             document.getElementById('backdate-wrapper')?.classList.toggle('hidden', !appSettings.backdateMode);
             document.getElementById('backdate-indicator')?.classList.toggle('hidden', !appSettings.backdateMode);
+        }
+
+        function applyCertificateSignatures() {
+            const map = {
+                sigAsstCapDirector: ['cert-sig-asst-cap-director', 'sheet-sig-asst-cap-director'],
+                sigCapDirector: ['cert-sig-cap-director', 'sheet-sig-cap-director'],
+                sigDeputyCoe: ['cert-sig-deputy-coe'],
+                sigCoe: ['cert-sig-coe'],
+                sigPrincipal: ['cert-sig-principal']
+            };
+            Object.entries(map).forEach(([key, ids]) => {
+                const data = appSettings[key] || '';
+                ids.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.src = data;
+                    el.classList.toggle('hidden', !data);
+                });
+            });
+        }
+
+        function handleOfficialSignatureUpload(event, key) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                appSettings[key] = e.target.result || '';
+                applySettingsUI();
+                saveToStorage();
+                pushToCloud();
+                showToast('Signature Uploaded', 'Saved and applied to certificates.', 'success');
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function clearOfficialSignature(key) {
+            appSettings[key] = '';
+            applySettingsUI();
+            saveToStorage();
+            pushToCloud();
+            showToast('Signature Removed', 'Signature image cleared.', 'info');
         }
 
         function updateSettingsFromUI() {
@@ -2454,6 +2615,7 @@
             const subjectLabel = first ? (firstSubCode ? `${firstSubCode} - ${first.subject}` : first.subject) : '______________________';
             document.getElementById('cert-subject').textContent = subjectLabel;
             document.getElementById('cert-branch-class').textContent = first ? `${first.className} (${first.branch})` : '________';
+            applyCertificateSignatures();
 
             const tbody = document.getElementById('cert-summary-body');
             if (!tbody) return;
@@ -2546,15 +2708,35 @@
                         <p style="font-size:12px;font-style:italic;color:#334155;margin-bottom:44px;">
                             We sincerely appreciate their valuable contribution, dedication, and timely completion of the examination assessment work.
                         </p>
-                        <table style="width:100%;border:none;border-collapse:collapse;font-size:12px;font-weight:bold;">
+                        <table style="width:100%;border:none;border-collapse:collapse;font-size:12px;font-weight:bold;text-align:center;">
                             <tr>
-                                <td style="border:none;vertical-align:bottom;">
+                                <td style="border:none;vertical-align:bottom;width:25%;padding:0 6px;">
+                                    <div style="margin-bottom:4px;height:48px;display:flex;align-items:flex-end;justify-content:center;">
+                                        ${appSettings.sigCapDirector ? `<img src="${appSettings.sigCapDirector}" style="max-height:48px;max-width:140px;object-fit:contain;" />` : ''}
+                                    </div>
                                     <span style="border-top:1px solid #334155;padding-top:4px;display:inline-block;">CAP Director</span><br>
-                                    <span style="font-weight:normal;color:#475569;">CAP Center, PICT, Pune</span>
+                                    <span style="font-weight:normal;font-size:11px;color:#475569;">CAP Center, PICT, Pune</span>
                                 </td>
-                                <td style="border:none;text-align:right;vertical-align:bottom;">
-                                    <span style="border-top:1px solid #334155;padding-top:4px;display:inline-block;">Principal / Controller of Exams</span><br>
-                                    <span style="font-weight:normal;color:#475569;">PICT, Pune - 411043</span>
+                                <td style="border:none;vertical-align:bottom;width:25%;padding:0 6px;">
+                                    <div style="margin-bottom:4px;height:48px;display:flex;align-items:flex-end;justify-content:center;">
+                                        ${appSettings.sigAsstCapDirector ? `<img src="${appSettings.sigAsstCapDirector}" style="max-height:48px;max-width:140px;object-fit:contain;" />` : ''}
+                                    </div>
+                                    <span style="border-top:1px solid #334155;padding-top:4px;display:inline-block;">Deputy CAP Director</span><br>
+                                    <span style="font-weight:normal;font-size:11px;color:#475569;">CAP Center, PICT, Pune</span>
+                                </td>
+                                <td style="border:none;vertical-align:bottom;width:25%;padding:0 6px;">
+                                    <div style="margin-bottom:4px;height:48px;display:flex;align-items:flex-end;justify-content:center;">
+                                        ${appSettings.sigCoe ? `<img src="${appSettings.sigCoe}" style="max-height:48px;max-width:140px;object-fit:contain;" />` : ''}
+                                    </div>
+                                    <span style="border-top:1px solid #334155;padding-top:4px;display:inline-block;">COE</span><br>
+                                    <span style="font-weight:normal;font-size:11px;color:#475569;">CAP Center, PICT, Pune</span>
+                                </td>
+                                <td style="border:none;vertical-align:bottom;width:25%;padding:0 6px;">
+                                    <div style="margin-bottom:4px;height:48px;display:flex;align-items:flex-end;justify-content:center;">
+                                        ${appSettings.sigPrincipal ? `<img src="${appSettings.sigPrincipal}" style="max-height:48px;max-width:140px;object-fit:contain;" />` : ''}
+                                    </div>
+                                    <span style="border-top:1px solid #334155;padding-top:4px;display:inline-block;">Principal</span><br>
+                                    <span style="font-weight:normal;font-size:11px;color:#475569;">CAP Center, PICT, Pune</span>
                                 </td>
                             </tr>
                         </table>
@@ -2980,7 +3162,20 @@
                     </table>
                     <table style="width:100%;border:none;border-collapse:collapse;margin-top:36px;font-size:12px;font-weight:bold;">
                         <tr>
-                            <td style="border:none;vertical-align:bottom;">CAP Director<br>PICT, Pune</td>
+                            <td style="border:none;vertical-align:bottom;text-align:center;width:28%;padding:0 12px 0 0;">
+                                <div style="margin-bottom:4px;height:48px;display:flex;align-items:flex-end;justify-content:center;">
+                                    ${appSettings.sigCapDirector ? `<img src="${appSettings.sigCapDirector}" style="max-height:48px;max-width:150px;object-fit:contain;" />` : ''}
+                                </div>
+                                <div style="border-top:1px solid #334155;padding-top:4px;">CAP Director</div>
+                                <div style="font-weight:normal;color:#475569;margin-top:2px;">PICT, Pune</div>
+                            </td>
+                            <td style="border:none;vertical-align:bottom;text-align:center;width:28%;padding:0 12px;">
+                                <div style="margin-bottom:4px;height:48px;display:flex;align-items:flex-end;justify-content:center;">
+                                    ${appSettings.sigAsstCapDirector ? `<img src="${appSettings.sigAsstCapDirector}" style="max-height:48px;max-width:150px;object-fit:contain;" />` : ''}
+                                </div>
+                                <div style="border-top:1px solid #334155;padding-top:4px;">Assistant CAP Director</div>
+                                <div style="font-weight:normal;color:#475569;margin-top:2px;">PICT, Pune</div>
+                            </td>
                             <td style="border:none;text-align:right;vertical-align:bottom;">${pageIndex}</td>
                         </tr>
                     </table>
